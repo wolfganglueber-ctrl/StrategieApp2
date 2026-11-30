@@ -1697,9 +1697,11 @@ function townStageInner(ctx, x, y, s, lv, col, walled, inner) {
 
 const CITY_LOOK = [0, 1, 2, 3, 4, 5];
 // ---------------------------------------------------------------- Gebäude-Details am Stadtrand
-// Gebäude ändern das Stadtbild nicht, sie fügen nur kleine Details am Rand hinzu (rechts und vorne, links steht der Ertrag).
-// Feste Reihenfolge von vorne links nach rechts hinten.
-const PROP_ORDER = ['market', 'tavern', 'barracks', 'workshop', 'sanctum', 'nest', 'lair', 'dragonlair'];
+// Gebäude ändern das Stadtbild nicht, sie fügen nur kleine Details am Rand hinzu.
+// Feste Plätze im Kreis, von vorne Mitte aus: links Kaserne bis Basiliskennest, rechts Markt bis Drachenhöhle
+// (Winkel in Grad, 90 = vorne Mitte, 180 = links, 0 = rechts)
+const PROP_SLOTS = { barracks: 116, workshop: 142, sanctum: 168, nest: 194, market: 64, tavern: 38, lair: 12, dragonlair: -14 };
+export const PROP_LEFT = ['barracks', 'workshop', 'sanctum', 'nest'];
 
 function propShadow(ctx, x, y, w, s) {
   ctx.fillStyle = 'rgba(0,0,0,0.25)';
@@ -2017,15 +2019,11 @@ const PROPS = {
 
 // Details um eine Stadt herum (Mittelpunkt x/y, Halbachsen rx/ry des Rings, auf dem sie stehen)
 function cityProps(ctx, city, x, y, s, col, rx, ry) {
-  const list = PROP_ORDER.filter((b) => city.buildings?.includes(b));
-  if (!list.length) return;
-  // gleichmäßig auf dem Bogen vorne links bis rechts hinten verteilen (Reihenfolge fest)
-  const step = Math.min(24, 140 / Math.max(1, list.length - 1));
-  const a0 = 112;
-  const items = list.map((b, k) => {
-    const a = ((a0 - k * step) * Math.PI) / 180;
+  const items = Object.keys(PROP_SLOTS).filter((b) => city.buildings?.includes(b)).map((b) => {
+    const a = (PROP_SLOTS[b] * Math.PI) / 180;
     return [b, x + Math.cos(a) * rx, y + Math.sin(a) * ry];
   });
+  if (!items.length) return;
   items.sort((p, q) => p[2] - q[2]);
   ctx.save();
   ctx.shadowColor = 'rgba(0,0,0,0)';

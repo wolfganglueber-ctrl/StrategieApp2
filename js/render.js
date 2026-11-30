@@ -4,7 +4,7 @@ import { hexCenter, pixelToIndex, boardSize, SQRT3, getGeo } from './hex.js';
 import { PLAYER_COLORS, NEUTRAL_COLOR, UNITS, PERKS, BOOST_MAX, skillsFor, BUILDINGS } from './data.js';
 import { computeTerritory, statsOf, inAura } from './game.js';
 import {
-  hash, hexPath, mix, TILE, drawGrapes, drawPit, drawTileTop, drawTileSide, drawForest, drawHill, drawMountain, drawShore, drawCity, drawFigure, drawWallLink, FIG_BOX, drawCastle, drawCourt, CASTLE_BOX,
+  hash, hexPath, mix, TILE, drawGrapes, drawPit, drawTileTop, drawTileSide, drawForest, drawHill, drawMountain, drawShore, drawCity, drawFigure, drawWallLink, FIG_BOX, drawCastle, drawCourt, CASTLE_BOX, PROP_LEFT,
 } from './art.js';
 
 // Ältere Handy-Browser kennen ctx.roundRect nicht: einfacher Ersatz (Zahl oder Liste von Radien)
@@ -1672,7 +1672,10 @@ export class Renderer {
       const w = pad + isz + fs * 0.3 + txtW + pad * 1.5, h = rowH * RES4.length + pad * 2;
       // links neben der Stadt, vertikal mittig (etwas über der Feldmitte)
       const sc = city.castle ? 2.4 : CITY_SCALE[city.level] || 2.2;
-      const half = HEX * (city.castle ? 2 : city.buildings?.includes('wall') ? 0.95 * sc : 0.7 * sc);
+      // links stehen Gebäude-Details (Kaserne bis Basiliskennest): Anzeige dann weiter nach außen
+      const left = PROP_LEFT.some((b) => city.buildings?.includes(b));
+      const walled = city.buildings?.includes('wall');
+      const half = HEX * (city.castle ? (left ? 2.15 : 2) : walled ? (left ? 1.3 : 0.95) * sc : (left ? 1.08 : 0.7) * sc);
       const yMid = c.y - HEX * (city.castle ? 0.5 : 0.25 * sc);
       const x0 = c.x - half - w, y0 = yMid - h / 2;
       ctx.fillStyle = 'rgba(10,20,36,0.45)';
