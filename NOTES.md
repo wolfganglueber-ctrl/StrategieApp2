@@ -1,7 +1,7 @@
 # Stand
 Spiel-Link: https://claude.ai/artifact/DSHgsarxYi3z7aj65QHMEA (wird bei /fertig aktualisiert)
 
-Version 1.32 (package.json 1.3.2, Branch `ccr-8aa711c1-0bv1jz`), Name **KnightyKnight** (intern weiter `hexkrone`), spielbar im Browser/als PWA.
+Version 1.33 (package.json 1.3.3, Branch `claude/loving-ride-w1sbg5`, basiert auf `ccr-8aa711c1-0bv1jz`), Name **KnightyKnight** (intern weiter `hexkrone`), spielbar im Browser/als PWA.
 - Hexkarte (Wiese, Wald, Hügel, Gebirge, See, Lehm), 4 Kartengrößen (Riesig, Gewaltig, Kolossal, Episch), 5 Landschaften, Karten-Code, Nebel; Städte immer mit ≥ 4 freien Feldern Abstand, Regler „Siedlungsdichte“ 0–100 % (Abstand 8 … 4 freie Felder, Anzahl nach Fläche); Kampagne mit 50 Leveln, Freies Spiel, 10 Speicherplätze, Rückgängig.
 - Wirtschaft: Felder im inneren Ring liefern immer, äußerer Ring je Rohstoff mit Bauernhof/Holzfäller/Mine/Kelterei; 5 Stadtstufen (×1 … ×5, Ausbau 32/8/8 … 74/29/29, Bauplätze 2/3/4/5/6 – Mauer, Türme, Wirtschaft zählen nicht; Versorgung 3/5/7/9/11); Pflug/Sägewerk/Bergbau +50 %; Wiese bearbeiten; Mana aus Traubenhainen/Turm der Weisen.
 - Kampf ohne verborgene Formel: Schaden = Angriff × (100 % − Verteidigung je Angriffsart), unabhängig vom Leben; Durchschlag; feste Zuschläge (Stadt/Mauer/Burg, Rang, Aura); kein Flankenbonus mehr (0.95); Gegenschläge höchstens 2 pro Runde (Trolle 3); Heilung nur durch Zauberer und Einzel-Verbesserungen.
@@ -169,6 +169,7 @@ Startwerte und Kampfformel (Commit e094f32, 16.10.) stammen aus dem Vorbild *The
   7. Wenn Wolfgang selbst testet: „keine Screenshots nötig“.
 
 # Offene Aufgaben
+- 1.33: Gebäude ändern das Stadtbild nicht mehr (Wolfgangs Wunsch): keine Burg bei Stufe 5 + 5 Gebäuden (`isFortress` liefert immer false), kein Mini-Drache bei Drachenhöhle/Drachengruft. Nur die Mauer bleibt sichtbar. Rückmeldung abwarten.
 - **An Neustart erinnern (Wolfgangs Wunsch):** bei langem Chatverlauf `/fertig` + neue Sitzung mit `/start` vorschlagen (spart Nutzungslimit; lange Sitzungen werden pro Schritt teurer).
 - Völker Schritt 2 (Rest): Magier-Besonderheiten (Runenmeister-Aura +Angriff, Hexenmeister stärkere Heilung) fehlen noch. Figuren sind fertig (1.07); Kampf-Animationen: Feuerspucker zeigen Feuer, Irrlichtwerfer Zauberkugeln; Axtwerfer werfen noch einen Pfeil, Besenhexe/Wyvern nutzen die Greifen-Effekte. Burgverteidigung: Verbesserungen sind seit 1.07 viel billiger – Balance prüfen.
 - **Am Ende der Entwicklung erinnern (Wolfgang hat darum gebeten):** LICENSE „Alle Rechte vorbehalten“ anlegen, kurze Datenschutzerklärung/Impressum-Hinweis ins Spiel, Markenrecherche „KnightyKnight“ (Looney Tunes „Knighty Knight Bugs“), Repo ggf. privat, eigenes Hosting statt Artefakt für kommerzielle Nutzung. Emojis in Menüs (Darstellung = Geräteschrift von Apple/Google) für Werbematerial ggf. durch eigene Symbole ersetzen.
