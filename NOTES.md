@@ -13,7 +13,8 @@ Version 1.32 (package.json 1.3.2, Branch `ccr-8aa711c1-0bv1jz`), Name **KnightyK
 - KI in 6 Stufen, seit 0.92 gleichmäßig gestaffelt (Eroberung, Kampf, Ausbau, höhere Einheiten, Verbesserungen); Spieler-Bots zur Abstimmung (0.93); Rohstoffbonus Schwer +10 %, Meister +25 %, Kaiser +45 %, Startguthaben aus. Türme mit Einzel-Verbesserungen und 4 Bauarten.
 - Großes Scrollen auf Episch entschärft (Kacheln begrenzt und vorab berechnet).
 - Spielmodus 🏰 Burgverteidigung: 30 Wellen aus Toren, fester Ertrag inkl. Mana + Beute, Kartenwahl nach jeder Welle (Schritt 1 fertig, Schritt 2 offen – siehe 0.89/0.90).
-- Städte nach Stufen (1.28/1.29): Weiler (3 Holzhütten) · Dorf (Holzhäuser, Holzturm, Palisade) · Marktflecken (Steinhäuser, Glockenturm, Markt) · Stadt (Uhrturm mit Tür, Kapelle, Fachwerk) · Großstadt (Kathedrale mit Langhaus); Stadtmauer ohne Türme mit Torhaus; Hauptstadt wächst in der Burg mit.
+- Städte nach Stufen (1.28–1.32): Weiler (3 Holzhütten) · Dorf (Holzhäuser, Holzturm, Palisade) · Marktflecken (Steinhäuser, Glockenturm, Markt) · Stadt (Uhrturm mit Tür, Kapelle, Fachwerk) · Großstadt (Kathedrale mit Langhaus); keine Sterne mehr; Stadtmauer ohne Türme mit Torhaus, Siedlung mit Mauer gleich groß (Mauer wächst mit); neutrale Siedlungen im alten Dorfbild; Hauptstadt wächst in der Burg mit.
+- Ertrags-Plakette (1.32): links neben jeder Stadt, Rohstoffe untereinander, Nullen ausgeblendet, durchsichtig; Symbol des Wirtschaftsgebäudes (🌾🌲⛏️🍇) links vor dem ausgebauten Rohstoff.
 - Siedlungen selbst gründen (1.23–1.26): Kreis im Abstand 5 zu eigenen Städten, eine je Runde, ältere Gebiete bleiben, Kosten steigen um +1.
 
 Versionsverlauf (neueste zuerst):
@@ -180,7 +181,8 @@ Startwerte und Kampfformel (Commit e094f32, 16.10.) stammen aus dem Vorbild *The
 - Frage offen: Soll die Kampagne auch „viele“ Städte bekommen (derzeit „normal“)?
 - Hinweis: Episch „voll“ braucht zum Erzeugen am PC ~0,6 s.
 - Angebot offen: Feldwahl beim Heranziehen soll auch andere Gegner meiden (Schütze landete im Test neben einem zweiten Gegner).
-- Prüfen (1.29): Ragt die größere Stadtmauer (rx 38) im Spiel über das Hexfeld hinaus? Wolfgang schaut es im Spiel an.
+- Rückmeldung abwarten (1.31/1.32): Mauerring wächst mit der Stadt (Stufe 5 etwa 4 Felder breit); Ertrags-Plakette sitzt bei der Hauptstadt knapp neben der Burgmauer und ist herausgezoomt klein; ummauerte Städte mit der neuen Plakette noch nicht im Spiel angesehen.
+- GitHub: Pull Request #1 (Arbeitszweig → Hauptzweig `claude/strategy-game-app-c4z13v`) bleibt auf Wolfgangs Wunsch offen; alter Titel „Konzept für weniger Einheiten…“, Inhalt aktualisiert sich mit jedem Push.
 - Frage offen (1.26): Soll beim Selbst-Gründen der Abstand 5 auch zu fremden Städten gelten? Derzeit nur zu eigenen; nahe fremden Städten bekommt die neue Siedlung nur freie Felder.
 - Angebot offen: Schwingenfeld (Drache blockiert ein zweites Feld) und freie Schüsse von Schützen/Türmen beim Feuersturm.
 - Ideen von früher: Marschbefehl (automatisches Ziehen über mehrere Runden); Balancing Troll (in Städten mit Mauer sehr zäh) und KI-Heilen (selten genutzt).
@@ -193,7 +195,7 @@ Startwerte und Kampfformel (Commit e094f32, 16.10.) stammen aus dem Vorbild *The
 4. Völker-Baustile erst später (vorerst einheitlich).
 Vergleichsbild heute: `scratchpad/staedte.mjs` rendert Stufe 1–5 (Dorf, mit Mauer, Hauptstadt) über `import('/js/art.js')`.
 
-**In einem Satz:** Städte-Plan Schritt 2 (wachsende Burg der Hauptstadt) mit Bildern im Chat vorschlagen.
+**In einem Satz:** Städte-Plan Schritt 2 (wachsende Burg der Hauptstadt, Holzburg → Königsburg) mit Bildern im Chat vorschlagen.
 
 Stand 1.29 (Städte nach Stufen, Mauer ohne Türme; Bedienung: Einheitenknöpfe verrutschen nicht, Türme/Wälle nacheinander setzen; Siedlungen selbst gründen: Kreis mit Abstand 5 zu eigenen Städten, eine je Runde, ältere Gebiete bleiben, steigende Kosten). Wolfgang probiert den Modus aus und gibt Rückmeldung. Danach Tierbeine nach dem Wolf-Vorbild auf Pferd, Greif und Raptor übertragen oder Spielthemen (Magier-Besonderheiten, Burgverteidigung Schritt 2).
 
