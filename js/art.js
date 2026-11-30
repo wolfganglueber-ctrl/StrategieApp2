@@ -474,28 +474,6 @@ export function drawCity(ctx, city, x, y, H, col) {
       for (const [dx, dy, w] of layouts) house(ctx, x + dx * s, y + dy * s, w * s, w * 0.75 * s, roof, s);
     }
   }
-  if (city.buildings?.includes('wall')) {
-    // Steinmauer vorne um die Stadt
-    ctx.lineCap = 'butt';
-    ctx.strokeStyle = '#6f675c';
-    ctx.lineWidth = 6 * s;
-    ctx.beginPath();
-    ctx.ellipse(x, y + 8 * s, 30 * s, 19 * s, 0, 0.1 * Math.PI, 0.9 * Math.PI);
-    ctx.stroke();
-    ctx.strokeStyle = '#b9b0a2';
-    ctx.lineWidth = 4 * s;
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(70,60,50,0.6)';
-    ctx.lineWidth = 0.8 * s;
-    for (let k = 0; k <= 8; k++) {
-      const a = (0.1 + (0.8 * k) / 8) * Math.PI;
-      const px = x + Math.cos(a) * 30 * s, py = y + 8 * s + Math.sin(a) * 19 * s;
-      ctx.beginPath();
-      ctx.moveTo(px, py - 2.5 * s);
-      ctx.lineTo(px, py + 2.5 * s);
-      ctx.stroke();
-    }
-  }
   // Stufenanzeige
   if (city.level > 1) {
     for (let k = 0; k < city.level; k++) {
