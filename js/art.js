@@ -1012,9 +1012,9 @@ function miniDragon(ctx, x, y, s, col) {
   ctx.restore();
 }
 
-// Eine Stadt ist eine Burg, wenn sie voll ausgebaut ist (Bild-Stufe 5, alle Bauplätze belegt)
+// Gebäude ändern das Stadtbild nicht (Wolfgangs Wunsch), nur die Mauer ist sichtbar: keine Burg bei vollem Ausbau
 export function isFortress(city) {
-  return city.level >= 5 && (city.buildings?.length || 0) >= 5;
+  return false;
 }
 
 // Bild der Stadt: Stufe 1–5 (Sterne = Stufe)
@@ -1781,24 +1781,6 @@ export function drawCity(ctx, city, x, y, H, col) {
     }
   }
   if (walled) cityWall(ctx, x, y, s, col, 'front', big);
-  if (city.buildings?.includes('dragonlair')) {
-    // Ohne Turm: ein Drachenfels in der Stadt
-    if (!perch) {
-      const rx = x + 13 * s, ry = y + 8 * s;
-      ctx.fillStyle = grad(ctx, rx - 6 * s, rx + 6 * s, '#9a948a', '#4e4a44');
-      ctx.beginPath();
-      ctx.moveTo(rx - 7 * s, ry);
-      ctx.lineTo(rx - 4 * s, ry - 10 * s);
-      ctx.lineTo(rx - 1 * s, ry - 13 * s);
-      ctx.lineTo(rx + 3 * s, ry - 11 * s);
-      ctx.lineTo(rx + 7 * s, ry);
-      ctx.closePath();
-      ctx.fill();
-      outline(ctx, 0.8);
-      perch = [rx, ry - 12 * s];
-    }
-    miniDragon(ctx, perch[0], perch[1], s, col);
-  }
 }
 
 // ------------------------------------------------------------------ Figuren
@@ -4506,7 +4488,6 @@ export function drawCastle(ctx, city, x, y, H, col) {
   const lv = Math.min(5, city.level || 1);
   const ts = (H * 1.25 * [1, 1.15, 1.3, 1.55, 1.75, 1.95][lv]) / 40;
   const perch = townStage(ctx, x, y - 8 * ts, ts, lv, col, false, true);
-  if (city.buildings?.includes('dragonlair') && perch) miniDragon(ctx, perch[0], perch[1], ts, col);
   // Vorderseite mit Torhaus
   for (const k of [2, 0]) seg(k, true);
   seg(1, true);
