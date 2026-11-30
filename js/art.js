@@ -1696,6 +1696,343 @@ function townStageInner(ctx, x, y, s, lv, col, walled, inner) {
 }
 
 const CITY_LOOK = [0, 1, 2, 3, 4, 5];
+// ---------------------------------------------------------------- Gebäude-Details am Stadtrand
+// Gebäude ändern das Stadtbild nicht, sie fügen nur kleine Details am Rand hinzu (rechts und vorne, links steht der Ertrag).
+// Feste Reihenfolge von vorne links nach rechts hinten.
+const PROP_ORDER = ['market', 'tavern', 'barracks', 'workshop', 'sanctum', 'nest', 'lair', 'dragonlair'];
+
+function propShadow(ctx, x, y, w, s) {
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ctx.beginPath();
+  ctx.ellipse(x + 1 * s, y, w, w * 0.35, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function propLine(ctx, s, w = 0.6) {
+  ctx.strokeStyle = 'rgba(30,20,12,0.85)';
+  ctx.lineWidth = w * s;
+  ctx.stroke();
+}
+
+const PROPS = {
+  // Markt: Stand mit gestreiftem Sonnendach
+  market(ctx, x, y, s, col) {
+    propShadow(ctx, x, y, 6 * s, s);
+    ctx.fillStyle = '#8a5a2b';
+    ctx.fillRect(x - 5 * s, y - 7 * s, 0.9 * s, 7 * s);
+    ctx.fillRect(x + 4.1 * s, y - 7 * s, 0.9 * s, 7 * s);
+    ctx.fillStyle = '#b07a3e';
+    ctx.fillRect(x - 5.5 * s, y - 3 * s, 11 * s, 2.5 * s);
+    ctx.beginPath();
+    ctx.rect(x - 5.5 * s, y - 3 * s, 11 * s, 2.5 * s);
+    propLine(ctx, s, 0.5);
+    // Waren
+    for (const [dx, c] of [[-3.5, '#e0a32e'], [-1, '#c2410c'], [1.6, '#65a30d'], [3.8, '#e0a32e']]) {
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      ctx.arc(x + dx * s, y - 3.6 * s, 1 * s, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Sonnendach in Streifen (Spielerfarbe/weiß)
+    for (let k = 0; k < 4; k++) {
+      ctx.fillStyle = k % 2 ? '#f4efe4' : col.main;
+      ctx.beginPath();
+      ctx.moveTo(x + (-6.5 + k * 3.25) * s, y - 6.5 * s);
+      ctx.lineTo(x + (-6.5 + (k + 1) * 3.25) * s, y - 6.5 * s);
+      ctx.lineTo(x + (-5 + (k + 1) * 2.5) * s, y - 10 * s);
+      ctx.lineTo(x + (-5 + k * 2.5) * s, y - 10 * s);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.moveTo(x - 6.5 * s, y - 6.5 * s);
+    ctx.lineTo(x + 6.5 * s, y - 6.5 * s);
+    ctx.lineTo(x + 5 * s, y - 10 * s);
+    ctx.lineTo(x - 5 * s, y - 10 * s);
+    ctx.closePath();
+    propLine(ctx, s);
+  },
+  // Taverne: Fässer und ein Schild mit Krug
+  tavern(ctx, x, y, s) {
+    propShadow(ctx, x, y, 6 * s, s);
+    const barrel = (bx, by, r, h) => {
+      ctx.fillStyle = grad(ctx, bx - r, bx + r, '#b98a52', '#6b4523');
+      ctx.beginPath();
+      ctx.moveTo(bx - r * 0.85, by);
+      ctx.quadraticCurveTo(bx - r * 1.1, by - h / 2, bx - r * 0.85, by - h);
+      ctx.lineTo(bx + r * 0.85, by - h);
+      ctx.quadraticCurveTo(bx + r * 1.1, by - h / 2, bx + r * 0.85, by);
+      ctx.closePath();
+      ctx.fill();
+      propLine(ctx, s, 0.5);
+      ctx.strokeStyle = '#3f3a36';
+      ctx.lineWidth = 0.6 * s;
+      for (const f of [0.22, 0.78]) {
+        ctx.beginPath();
+        ctx.moveTo(bx - r * 0.98, by - h * f);
+        ctx.lineTo(bx + r * 0.98, by - h * f);
+        ctx.stroke();
+      }
+    };
+    barrel(x - 2.6 * s, y, 2.4 * s, 5.5 * s);
+    barrel(x + 2.4 * s, y + 0.6 * s, 2.4 * s, 5.5 * s);
+    // Schild am Pfosten
+    ctx.fillStyle = '#6b4523';
+    ctx.fillRect(x + 5.2 * s, y - 11 * s, 0.9 * s, 11 * s);
+    ctx.fillRect(x + 1.5 * s, y - 11 * s, 4.6 * s, 0.8 * s);
+    ctx.fillStyle = '#d8b67a';
+    ctx.fillRect(x + 1.2 * s, y - 10 * s, 3.6 * s, 3.4 * s);
+    ctx.beginPath();
+    ctx.rect(x + 1.2 * s, y - 10 * s, 3.6 * s, 3.4 * s);
+    propLine(ctx, s, 0.45);
+    ctx.fillStyle = '#e0a32e';
+    ctx.fillRect(x + 2.1 * s, y - 9.3 * s, 1.5 * s, 2 * s);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(x + 2.1 * s, y - 9.5 * s, 1.5 * s, 0.6 * s);
+  },
+  // Kaserne: Übungspuppe aus Stroh mit Schild
+  barracks(ctx, x, y, s, col) {
+    propShadow(ctx, x, y, 4.5 * s, s);
+    ctx.fillStyle = '#6b4523';
+    ctx.fillRect(x - 0.5 * s, y - 11 * s, 1 * s, 11 * s);
+    ctx.fillRect(x - 4.5 * s, y - 8.2 * s, 9 * s, 1 * s);
+    // Strohkörper
+    ctx.fillStyle = '#d9b75a';
+    ctx.beginPath();
+    ctx.ellipse(x, y - 6.5 * s, 2.3 * s, 3.4 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+    propLine(ctx, s, 0.5);
+    ctx.beginPath();
+    ctx.arc(x, y - 11.2 * s, 1.6 * s, 0, Math.PI * 2);
+    ctx.fill();
+    propLine(ctx, s, 0.5);
+    // Schild in Spielerfarbe
+    ctx.fillStyle = col.main;
+    ctx.beginPath();
+    ctx.moveTo(x + 2.6 * s, y - 4.6 * s);
+    ctx.lineTo(x + 6.4 * s, y - 4.6 * s);
+    ctx.lineTo(x + 6.4 * s, y - 2 * s);
+    ctx.quadraticCurveTo(x + 4.5 * s, y + 0.4 * s, x + 4.5 * s, y + 0.4 * s);
+    ctx.quadraticCurveTo(x + 2.6 * s, y - 0.6 * s, x + 2.6 * s, y - 2 * s);
+    ctx.closePath();
+    ctx.fill();
+    propLine(ctx, s, 0.5);
+    // Speer schräg angelehnt
+    ctx.strokeStyle = '#7a5a33';
+    ctx.lineWidth = 0.7 * s;
+    ctx.beginPath();
+    ctx.moveTo(x - 5 * s, y);
+    ctx.lineTo(x - 1.5 * s, y - 12 * s);
+    ctx.stroke();
+    ctx.fillStyle = '#c9ccd1';
+    ctx.beginPath();
+    ctx.moveTo(x - 1.5 * s, y - 12 * s);
+    ctx.lineTo(x - 0.9 * s, y - 14.2 * s);
+    ctx.lineTo(x - 2.1 * s, y - 12.4 * s);
+    ctx.closePath();
+    ctx.fill();
+  },
+  // Werkstatt: kleines Katapult
+  workshop(ctx, x, y, s) {
+    propShadow(ctx, x, y, 6.5 * s, s);
+    ctx.fillStyle = '#7a5130';
+    ctx.fillRect(x - 6 * s, y - 3 * s, 12 * s, 1.4 * s);
+    ctx.beginPath();
+    ctx.rect(x - 6 * s, y - 3 * s, 12 * s, 1.4 * s);
+    propLine(ctx, s, 0.5);
+    // Gestell
+    ctx.strokeStyle = '#6b4523';
+    ctx.lineWidth = 1 * s;
+    ctx.beginPath();
+    ctx.moveTo(x - 2.5 * s, y - 2.5 * s);
+    ctx.lineTo(x, y - 7.5 * s);
+    ctx.lineTo(x + 2.5 * s, y - 2.5 * s);
+    ctx.stroke();
+    // Wurfarm mit Löffel
+    ctx.strokeStyle = '#8a5a2b';
+    ctx.lineWidth = 1.1 * s;
+    ctx.beginPath();
+    ctx.moveTo(x + 4.5 * s, y - 2.8 * s);
+    ctx.lineTo(x - 5 * s, y - 10.5 * s);
+    ctx.stroke();
+    ctx.fillStyle = '#5b3a1e';
+    ctx.beginPath();
+    ctx.arc(x - 5.3 * s, y - 10.9 * s, 1.5 * s, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#9ca3af';
+    ctx.beginPath();
+    ctx.arc(x - 5.3 * s, y - 11.6 * s, 1 * s, 0, Math.PI * 2);
+    ctx.fill();
+    // Räder
+    for (const dx of [-4, 4]) {
+      ctx.fillStyle = '#5b3a1e';
+      ctx.beginPath();
+      ctx.arc(x + dx * s, y - 1 * s, 1.7 * s, 0, Math.PI * 2);
+      ctx.fill();
+      propLine(ctx, s, 0.5);
+      ctx.fillStyle = '#b08a5a';
+      ctx.beginPath();
+      ctx.arc(x + dx * s, y - 1 * s, 0.5 * s, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  },
+  // Turm der Weisen: Runenstein mit leuchtendem Kristall
+  sanctum(ctx, x, y, s) {
+    propShadow(ctx, x, y, 3.5 * s, s);
+    ctx.fillStyle = grad(ctx, x - 2.5 * s, x + 2.5 * s, '#a8a29e', '#57534e');
+    ctx.beginPath();
+    ctx.moveTo(x - 2.6 * s, y);
+    ctx.lineTo(x - 2 * s, y - 8 * s);
+    ctx.lineTo(x, y - 9.5 * s);
+    ctx.lineTo(x + 2 * s, y - 8 * s);
+    ctx.lineTo(x + 2.6 * s, y);
+    ctx.closePath();
+    ctx.fill();
+    propLine(ctx, s, 0.5);
+    ctx.strokeStyle = '#c4b5fd';
+    ctx.lineWidth = 0.5 * s;
+    ctx.beginPath();
+    ctx.moveTo(x - 0.8 * s, y - 6.5 * s);
+    ctx.lineTo(x + 0.8 * s, y - 5 * s);
+    ctx.lineTo(x - 0.8 * s, y - 3.5 * s);
+    ctx.moveTo(x, y - 6.5 * s);
+    ctx.lineTo(x, y - 2 * s);
+    ctx.stroke();
+    const g = ctx.createRadialGradient(x, y - 12 * s, 0, x, y - 12 * s, 3.5 * s);
+    g.addColorStop(0, 'rgba(216,180,254,0.9)');
+    g.addColorStop(1, 'rgba(167,139,250,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y - 12 * s, 3.5 * s, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#a78bfa';
+    ctx.beginPath();
+    ctx.moveTo(x, y - 14 * s);
+    ctx.lineTo(x + 1.2 * s, y - 12 * s);
+    ctx.lineTo(x, y - 10.4 * s);
+    ctx.lineTo(x - 1.2 * s, y - 12 * s);
+    ctx.closePath();
+    ctx.fill();
+    propLine(ctx, s, 0.4);
+  },
+  // Basiliskennest: Reisignest mit grünen Eiern
+  nest(ctx, x, y, s) {
+    propShadow(ctx, x, y, 5 * s, s);
+    ctx.fillStyle = '#7c5a33';
+    ctx.beginPath();
+    ctx.ellipse(x, y - 1.5 * s, 5 * s, 2.2 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+    propLine(ctx, s, 0.5);
+    ctx.strokeStyle = '#a07a48';
+    ctx.lineWidth = 0.5 * s;
+    for (let k = 0; k < 6; k++) {
+      ctx.beginPath();
+      ctx.moveTo(x + (-4.5 + k * 1.6) * s, y - 0.2 * s);
+      ctx.lineTo(x + (-3.2 + k * 1.4) * s, y - 2.8 * s);
+      ctx.stroke();
+    }
+    for (const [dx, dy] of [[-1.6, -3], [1.4, -3.2], [0, -2.4]]) {
+      ctx.fillStyle = grad(ctx, x + (dx - 1.2) * s, x + (dx + 1.2) * s, '#bef264', '#4d7c0f');
+      ctx.beginPath();
+      ctx.ellipse(x + dx * s, y + dy * s, 1.3 * s, 1.7 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+      propLine(ctx, s, 0.4);
+    }
+  },
+  // Trollhöhle: Felsen mit dunklem Eingang und Knochen
+  lair(ctx, x, y, s) {
+    propShadow(ctx, x, y, 6 * s, s);
+    ctx.fillStyle = grad(ctx, x - 6 * s, x + 6 * s, '#8b8378', '#4a453f');
+    ctx.beginPath();
+    ctx.moveTo(x - 6.5 * s, y);
+    ctx.quadraticCurveTo(x - 6 * s, y - 7 * s, x - 1 * s, y - 8.5 * s);
+    ctx.quadraticCurveTo(x + 5 * s, y - 8 * s, x + 6.5 * s, y);
+    ctx.closePath();
+    ctx.fill();
+    propLine(ctx, s, 0.5);
+    ctx.fillStyle = '#1c1917';
+    ctx.beginPath();
+    ctx.moveTo(x - 2.8 * s, y);
+    ctx.quadraticCurveTo(x - 2.6 * s, y - 4.8 * s, x, y - 4.9 * s);
+    ctx.quadraticCurveTo(x + 2.6 * s, y - 4.8 * s, x + 2.8 * s, y);
+    ctx.closePath();
+    ctx.fill();
+    // Knochen davor
+    ctx.strokeStyle = '#f1ead8';
+    ctx.lineWidth = 0.8 * s;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x + 2.6 * s, y + 0.6 * s);
+    ctx.lineTo(x + 6 * s, y - 0.4 * s);
+    ctx.moveTo(x - 5.5 * s, y + 0.4 * s);
+    ctx.lineTo(x - 3.2 * s, y + 0.9 * s);
+    ctx.stroke();
+    ctx.lineCap = 'butt';
+  },
+  // Drachenhöhle/Drachengruft: dunkler Fels mit glühendem Schlund und Drachenschädel
+  dragonlair(ctx, x, y, s) {
+    propShadow(ctx, x, y, 6.5 * s, s);
+    ctx.fillStyle = grad(ctx, x - 6 * s, x + 6 * s, '#57534e', '#1c1917');
+    ctx.beginPath();
+    ctx.moveTo(x - 7 * s, y);
+    ctx.lineTo(x - 5 * s, y - 6 * s);
+    ctx.lineTo(x - 2 * s, y - 10 * s);
+    ctx.lineTo(x + 1 * s, y - 8 * s);
+    ctx.lineTo(x + 3.5 * s, y - 11 * s);
+    ctx.lineTo(x + 7 * s, y);
+    ctx.closePath();
+    ctx.fill();
+    propLine(ctx, s, 0.5);
+    const g = ctx.createRadialGradient(x, y - 1.5 * s, 0, x, y - 1.5 * s, 4 * s);
+    g.addColorStop(0, '#fde047');
+    g.addColorStop(0.45, '#f97316');
+    g.addColorStop(1, '#450a0a');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(x - 3 * s, y);
+    ctx.quadraticCurveTo(x - 3 * s, y - 5.4 * s, x, y - 5.6 * s);
+    ctx.quadraticCurveTo(x + 3 * s, y - 5.4 * s, x + 3 * s, y);
+    ctx.closePath();
+    ctx.fill();
+    // Schädel mit Horn
+    const kx = x + 5 * s, ky = y + 0.4 * s;
+    ctx.fillStyle = '#efe7d4';
+    ctx.beginPath();
+    ctx.ellipse(kx, ky - 1.2 * s, 2 * s, 1.4 * s, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+    propLine(ctx, s, 0.45);
+    ctx.beginPath();
+    ctx.moveTo(kx - 1 * s, ky - 2.2 * s);
+    ctx.quadraticCurveTo(kx - 2.5 * s, ky - 4.5 * s, kx - 3.4 * s, ky - 4 * s);
+    ctx.lineTo(kx - 0.2 * s, ky - 2.4 * s);
+    ctx.closePath();
+    ctx.fill();
+    propLine(ctx, s, 0.4);
+    ctx.fillStyle = '#1c1917';
+    ctx.beginPath();
+    ctx.arc(kx + 0.6 * s, ky - 1.4 * s, 0.45 * s, 0, Math.PI * 2);
+    ctx.fill();
+  },
+};
+
+// Details um eine Stadt herum (Mittelpunkt x/y, Halbachsen rx/ry des Rings, auf dem sie stehen)
+function cityProps(ctx, city, x, y, s, col, rx, ry) {
+  const list = PROP_ORDER.filter((b) => city.buildings?.includes(b));
+  if (!list.length) return;
+  // gleichmäßig auf dem Bogen vorne links bis rechts hinten verteilen (Reihenfolge fest)
+  const step = Math.min(24, 140 / Math.max(1, list.length - 1));
+  const a0 = 112;
+  const items = list.map((b, k) => {
+    const a = ((a0 - k * step) * Math.PI) / 180;
+    return [b, x + Math.cos(a) * rx, y + Math.sin(a) * ry];
+  });
+  items.sort((p, q) => p[2] - q[2]);
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0)';
+  for (const [b, px, py] of items) PROPS[b](ctx, px, py, s, col);
+  ctx.restore();
+}
+
 export function drawCity(ctx, city, x, y, H, col) {
   if (city.stars == null) city = { ...city, stars: city.level, level: CITY_LOOK[city.level] ?? city.level };
   const s = H / 40;
@@ -1781,6 +2118,9 @@ export function drawCity(ctx, city, x, y, H, col) {
     }
   }
   if (walled) cityWall(ctx, x, y, s, col, 'front', big);
+  // Gebäude-Details am Rand (Stadtbild bleibt unverändert)
+  const prx = walled ? 45 : 33 + Math.min(5, city.level);
+  cityProps(ctx, city, x, y + 7 * s, s * 0.85, col, prx * s, prx * 0.62 * s);
 }
 
 // ------------------------------------------------------------------ Figuren
@@ -4488,6 +4828,8 @@ export function drawCastle(ctx, city, x, y, H, col) {
   const lv = Math.min(5, city.level || 1);
   const ts = (H * 1.25 * [1, 1.15, 1.3, 1.55, 1.75, 1.95][lv]) / 40;
   const perch = townStage(ctx, x, y - 8 * ts, ts, lv, col, false, true);
+  // Gebäude-Details im Burghof (Stadtbild bleibt unverändert)
+  cityProps(ctx, city, x, y - 4 * s, 1.35 * s, col, 76 * s, 56 * s);
   // Vorderseite mit Torhaus
   for (const k of [2, 0]) seg(k, true);
   seg(1, true);

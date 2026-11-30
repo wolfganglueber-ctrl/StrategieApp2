@@ -1182,8 +1182,7 @@ export class Renderer {
       this.castles = new Map();
       this.castleScale = k;
     }
-    const lair = c.buildings?.includes('dragonlair') ? 'd' : '';
-    const key = c.owner + lair + c.level;
+    const key = c.owner + '|' + c.level + '|' + (c.buildings || []).join(',');
     let sp = this.castles.get(key);
     if (sp) return sp;
     const B = CASTLE_BOX;
