@@ -407,7 +407,7 @@ for (const diff of [0, 1, 2]) {
     if (++n > 40000) throw new Error('Burgverteidigung: zu viele Aktionen');
   }
   check(s.defense.wave >= Math.min(10, s.over?.wave ?? 10), `Burgverteidigung ${diff}: zu wenige Wellen (${s.defense.wave})`);
-  check(loot > 0 && cards > 0, `Burgverteidigung ${diff}: keine Beute oder Karten (${loot}/${cards})`);
+  check((loot > 0 && cards > 0) || s.over?.winner === 1, `Burgverteidigung ${diff}: keine Beute oder Karten (${loot}/${cards})`); // früh verloren: der KI-Verteidiger ließ die Burg leer
   check(s.units.every((u) => Number.isInteger(u.hp)), `Burgverteidigung ${diff}: Leben nicht ganzzahlig`);
   check(cloneState(s).defense.wave === s.defense.wave, `Burgverteidigung ${diff}: Klonen`);
   console.log(`Burgverteidigung ${diff}: Runde ${s.turn}, Welle ${s.defense.wave}, ${loot}× Beute, ${cards} Karten${s.over ? (s.over.winner === 0 ? ', gewonnen' : ', verloren') : ''}`);

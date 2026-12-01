@@ -10,17 +10,17 @@ export const DEFENSE = {
   waves: 20,
   every: 3, // Runden zwischen zwei Wellen
   cols: 11,
-  rows: 11,
-  gateDist: 8, // Tor bis Burgmitte: Krieger (2 Bewegung) steht nach 3 Zügen neben den Burgfeldern
+  rows: 15,
+  gateDist: 12, // Tor bis Burgmitte: weit genug, dass voll ausgebaute Schützen das Tor nicht von der Burg aus erreichen
   firstWave: 2,
-  income: { food: 10, wood: 8, ore: 8, mana: 2 },
+  income: { food: 0, wood: 0, ore: 0, mana: 0 }, // Zusatzertrag aus Karten (die Burg liefert wie im normalen Spiel)
   start: { food: 60, wood: 80, ore: 60, mana: 10 },
   loot: 1 / 3, // Anteil vom Kaufpreis eines besiegten Gegners
 };
 export const DEFENSE_DIFFS = [
   { name: 'Leicht', ai: 3, budget: 0.6, income: 1.3, loot: 1, bosses: { 7: ['troll'], 14: ['troll'], 20: ['dragon'] }, desc: 'Kleine Wellen, mehr Ertrag – zum Kennenlernen.' },
-  { name: 'Normal', ai: 3, budget: 1, income: 1, loot: 1, bosses: { 7: ['troll'], 14: ['dragon'], 20: ['dragon', 'troll'] }, desc: 'Ausgewogen.' },
-  { name: 'Schwer', ai: 3, budget: 1.15, income: 1, loot: 0.7, bosses: { 7: ['troll'], 14: ['dragon'], 20: ['dragon', 'troll', 'troll'] }, desc: 'Größere Wellen, weniger Beute, stärkere Bosse.' },
+  { name: 'Normal', ai: 4, budget: 1.1, income: 1, loot: 0.8, bosses: { 7: ['troll'], 14: ['dragon'], 20: ['dragon', 'troll'] }, desc: 'Ausgewogen, klügere Angreifer.' },
+  { name: 'Schwer', ai: 4, budget: 1.25, income: 1, loot: 0.6, bosses: { 7: ['troll'], 14: ['dragon'], 20: ['dragon', 'troll', 'troll'] }, desc: 'Größere Wellen, klügere Angreifer, weniger Beute, stärkere Bosse.' },
 ];
 // Gegner je Welle: ab welcher Welle eine Einheit mitkommt
 const WAVE_UNITS = [['warrior', 1], ['archer', 2], ['rider', 3], ['knight', 5], ['catapult', 7], ['griffin', 9], ['basilisk', 11], ['trebuchet', 12], ['troll', 15]];
@@ -34,11 +34,12 @@ export function createDefenseGame({ seed, diff = 1 }) {
     players: [{ human: true }, { ai: D.ai, name: 'Angreifer' }],
   });
   state.players[0].res = { ...DEFENSE.start };
+  state.players[0].incomeBonus = D.income - 1; // Leicht: mehr Ertrag
   state.cities.find((c) => c.capital).bigCastle = true;
   state.players[1].res = { food: 0, wood: 0, ore: 0, mana: 0 };
   state.defense = {
     diff, wave: 0, nextWave: DEFENSE.firstWave, gates: [map.gate],
-    known: {}, mods: {}, lootMult: D.loot, income: Object.fromEntries(Object.entries(DEFENSE.income).map(([k, v]) => [k, Math.round(v * D.income)])), choices: null, picked: [], queue: [], loot: { food: 0, wood: 0, ore: 0, mana: 0 },
+    known: {}, mods: {}, lootMult: D.loot, income: { ...DEFENSE.income }, choices: null, picked: [], queue: [], loot: { food: 0, wood: 0, ore: 0, mana: 0 },
   };
   return state;
 }
@@ -67,12 +68,20 @@ export function defenseMap(seed) {
   const seeds = rng.shuffle([...Array(geo.n).keys()].filter((i) => !free.has(i)));
   let groups = 0;
   for (const s0 of seeds) {
-    if (groups >= 6) break;
+    if (groups >= 9) break;
     const t = groups % 3 === 2 ? 'hill' : 'forest';
     const cells = [s0, ...rng.shuffle(geo.nb[s0].filter((j) => !free.has(j))).slice(0, 1 + rng.int(2))];
     if (cells.some((j) => terrain[j] !== 'plain')) continue;
     for (const j of cells) terrain[j] = t;
     groups++;
+  }
+  // Rohstoffe um die Burg wie im normalen Spiel: innerer Ring Burghof (Wiese), im äußeren Ring Wald und Hügel
+  // (Wald nicht im Korridor, damit der Weg der Angreifer gleich lang bleibt)
+  const ring = rng.shuffle(geo.within(castle, 2).filter((j) => geo.dist(castle, j) === 2));
+  let woods = 0, hills = 0;
+  for (const j of ring) {
+    if (woods < 3 && !free.has(j) || woods < 3 && geo.row(j) > geo.row(castle)) { terrain[j] = 'forest'; woods++; }
+    else if (hills < 3) { terrain[j] = 'hill'; hills++; }
   }
   // Ein paar Felsen am Rand
   for (const i of seeds.slice(-3)) if (terrain[i] === 'plain' && (geo.col(i) === 0 || geo.col(i) === cols - 1)) terrain[i] = 'mountain';
@@ -191,14 +200,8 @@ function applyCard(state, c, ev) {
 }
 
 // ---------------------------------------------------------------- Einhängen in die Spielregeln
-// Fester Ertrag; Pflug, Sägewerk und Bergbau erhöhen ihn um die Hälfte (die Felder liefern hier nichts)
-const INCOME_TECH = { food: 'plough', wood: 'saw', ore: 'mining' };
-modeHooks.income = (state, pid) => {
-  if (pid !== 0) return { food: 0, wood: 0, ore: 0, mana: 0 };
-  const inc = { ...state.defense.income };
-  for (const [k, t] of Object.entries(INCOME_TECH)) if (state.players[0].tech.includes(t)) inc[k] = Math.round(inc[k] * 1.5);
-  return inc;
-};
+// Zusatzertrag aus Karten (die Burg selbst liefert wie im normalen Spiel aus ihren Feldern)
+modeHooks.incomeAdd = (state, pid) => (pid === 0 ? state.defense.income : null);
 
 modeHooks.mods = (state, u, st) => {
   if (u.owner !== 0) return;

@@ -1601,8 +1601,7 @@ export class Renderer {
       } else this.drawUnit(ctx, u, c.x, c.y, pos?.s ?? 1, exhausted, pos?.flash || 0, ready, now, !!pos?.fly);
     }
 
-    // Burgverteidigung: fester Ertrag, die Felder liefern nichts – keine Ertragsanzeige
-    if (this.cityYields && this.showYields && !this.state.defense) this.drawYields(ctx, fog, vr);
+    if (this.cityYields && this.showYields) this.drawYields(ctx, fog, vr);
 
     // Kampfvorschau über jedem Ziel
     if (o.targets) for (const t of o.targets.values()) this.forecastBubble(ctx, t);
