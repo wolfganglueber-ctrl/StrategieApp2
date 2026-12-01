@@ -1,6 +1,6 @@
 {
   "name": "knightyknight",
-  "version": "1.3.5",
+  "version": "1.3.6",
   "private": true,
   "description": "Rundenbasiertes Hex-Strategiespiel als Web-App (PWA)",
   "type": "module",
@@ -8,6 +8,7 @@
     "start": "npx --yes http-server -c-1 -p 8080 .",
     "sim": "node tools/sim.mjs",
     "simbots": "node tools/simbots.mjs",
+    "simdefense": "node tools/simdefense.mjs",
     "test": "node tools/test.mjs",
     "build": "node tools/build-single.mjs",
     "build:artifact": "node tools/build-artifact.mjs",

@@ -118,6 +118,8 @@ function buildContext(state, pid, P) {
   let aggr = Math.min(2.5, Math.max(0.6, ratio));
   if (P.smart) aggr *= 1 + Math.min(0.8, Math.max(0, state.turn - 25) * 0.02);
   aggr *= P.aggr || 1;
+  // Burgverteidigung: die Angreiferwellen marschieren ohne Zögern auf die Burg zu (nach etwa 3 Zügen sind sie dort)
+  if (state.defense && pid === 1) aggr = Math.max(aggr, 2.5);
   const territory = memory.territory;
   const alive = new Set(state.units);
   const splashThreat = enemies.some((e) => UNITS[e.type].splash);

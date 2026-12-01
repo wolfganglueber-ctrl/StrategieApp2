@@ -26,7 +26,8 @@ export function boostMax(state) {
 */
 export function createGame(config) {
   const n = config.players.length;
-  const map = generateMap({ seed: config.seed, cols: config.cols, rows: config.rows, players: config.mapPlayers ?? n, biome: config.biome, villageDensity: config.villageDensity, density: config.density ?? 1, capsOnly: !!config.manualCities });
+  // Eigene Karte (z. B. Burgverteidigung) oder erzeugte Karte
+  const map = config.map ? JSON.parse(JSON.stringify(config.map)) : generateMap({ seed: config.seed, cols: config.cols, rows: config.rows, players: config.mapPlayers ?? n, biome: config.biome, villageDensity: config.villageDensity, density: config.density ?? 1, capsOnly: !!config.manualCities });
   const geo = getGeo(map.cols, map.rows);
   const state = {
     v: STATE_VERSION,

@@ -395,7 +395,7 @@ console.log(`50 Level erzeugt (${Date.now() - t0} ms)`);
 // Burgverteidigung: Wellen, Beute, Karten, Stufe 5; der Verteidiger wird hier von der KI gespielt
 for (const diff of [0, 1, 2]) {
   const s = createDefenseGame({ seed: 900 + diff * 31, diff });
-  check(s.defense.gates.length >= 2, `Burgverteidigung ${diff}: zu wenige Tore (${s.defense.gates.length})`);
+  check(s.defense.gates.length === 1 && s.cities.length === 1, `Burgverteidigung ${diff}: Karte (${s.defense.gates.length} Tore, ${s.cities.length} Städte)`);
   s.players[0].ai = 5; // starke Verteidigung, damit der Regeltest bis zu den späteren Wellen kommt
   const rng = mulberry32(diff + 5);
   let n = 0, loot = 0, cards = 0;
@@ -412,7 +412,7 @@ for (const diff of [0, 1, 2]) {
   check(cloneState(s).defense.wave === s.defense.wave, `Burgverteidigung ${diff}: Klonen`);
   console.log(`Burgverteidigung ${diff}: Runde ${s.turn}, Welle ${s.defense.wave}, ${loot}× Beute, ${cards} Karten${s.over ? (s.over.winner === 0 ? ', gewonnen' : ', verloren') : ''}`);
 }
-check(waveUnits(30, 1, mulberry32(1)).filter((t) => t === 'dragon').length >= 1, 'Welle 30 ohne Drachen');
+check(waveUnits(20, 1, mulberry32(1)).filter((t) => t === 'dragon').length >= 1, 'Welle 20 ohne Drachen');
 {
   const s = createDefenseGame({ seed: 77, diff: 1 });
   const u = s.units.find((x) => x.owner === 0 && x.type === 'rider');
