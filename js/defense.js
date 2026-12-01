@@ -192,11 +192,11 @@ function applyCard(state, c, ev) {
 
 // ---------------------------------------------------------------- Einhängen in die Spielregeln
 // Fester Ertrag; Pflug, Sägewerk und Bergbau erhöhen ihn um die Hälfte (die Felder liefern hier nichts)
-const ECO_TECH = { food: 'plough', wood: 'saw', ore: 'mining' };
+const INCOME_TECH = { food: 'plough', wood: 'saw', ore: 'mining' };
 modeHooks.income = (state, pid) => {
   if (pid !== 0) return { food: 0, wood: 0, ore: 0, mana: 0 };
   const inc = { ...state.defense.income };
-  for (const [k, t] of Object.entries(ECO_TECH)) if (state.players[0].tech.includes(t)) inc[k] = Math.round(inc[k] * 1.5);
+  for (const [k, t] of Object.entries(INCOME_TECH)) if (state.players[0].tech.includes(t)) inc[k] = Math.round(inc[k] * 1.5);
   return inc;
 };
 
