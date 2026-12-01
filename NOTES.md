@@ -184,6 +184,7 @@ Startwerte und Kampfformel (Commit e094f32, 16.10.) stammen aus dem Vorbild *The
 - Hinweis: Episch „voll“ braucht zum Erzeugen am PC ~0,6 s.
 - Angebot offen: Feldwahl beim Heranziehen soll auch andere Gegner meiden (Schütze landete im Test neben einem zweiten Gegner).
 - Rückmeldung abwarten (1.31/1.32): Mauerring wächst mit der Stadt (Stufe 5 etwa 4 Felder breit); Ertrags-Plakette sitzt bei der Hauptstadt knapp neben der Burgmauer und ist herausgezoomt klein; ummauerte Städte mit der neuen Plakette noch nicht im Spiel angesehen.
+- Arbeitszweig ist seit 1.33 `claude/loving-ride-w1sbg5` (enthält `ccr-8aa711c1-0bv1jz` vollständig). PR #1 zeigt noch auf `ccr-8aa711c1-0bv1jz` und enthält 1.33–1.35 daher nicht – ggf. Wolfgang fragen, ob ein neuer PR oder Zusammenführen gewünscht ist.
 - GitHub: Pull Request #1 (Arbeitszweig → Hauptzweig `claude/strategy-game-app-c4z13v`) bleibt auf Wolfgangs Wunsch offen; alter Titel „Konzept für weniger Einheiten…“, Inhalt aktualisiert sich mit jedem Push.
 - Frage offen (1.26): Soll beim Selbst-Gründen der Abstand 5 auch zu fremden Städten gelten? Derzeit nur zu eigenen; nahe fremden Städten bekommt die neue Siedlung nur freie Felder.
 - Angebot offen: Schwingenfeld (Drache blockiert ein zweites Feld) und freie Schüsse von Schützen/Türmen beim Feuersturm.
@@ -197,7 +198,7 @@ Startwerte und Kampfformel (Commit e094f32, 16.10.) stammen aus dem Vorbild *The
 4. Völker-Baustile erst später (vorerst einheitlich).
 Vergleichsbild heute: `scratchpad/staedte.mjs` rendert Stufe 1–5 (Dorf, mit Mauer, Hauptstadt) über `import('/js/art.js')`.
 
-**In einem Satz:** Städte-Plan Schritt 2 (wachsende Burg der Hauptstadt, Holzburg → Königsburg) mit Bildern im Chat vorschlagen.
+**In einem Satz:** Wolfgangs Rückmeldung zu den Gebäude-Details (1.33–1.35) im Spiel abholen und dann Städte-Plan Schritt 2 (wachsende Burg der Hauptstadt) mit Bildern im Chat vorschlagen – dabei gilt: Gebäude ändern das Stadtbild nicht, Details nur hinzufügen.
 
 Stand 1.29 (Städte nach Stufen, Mauer ohne Türme; Bedienung: Einheitenknöpfe verrutschen nicht, Türme/Wälle nacheinander setzen; Siedlungen selbst gründen: Kreis mit Abstand 5 zu eigenen Städten, eine je Runde, ältere Gebiete bleiben, steigende Kosten). Wolfgang probiert den Modus aus und gibt Rückmeldung. Danach Tierbeine nach dem Wolf-Vorbild auf Pferd, Greif und Raptor übertragen oder Spielthemen (Magier-Besonderheiten, Burgverteidigung Schritt 2).
 
