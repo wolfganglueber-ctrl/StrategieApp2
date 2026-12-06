@@ -1252,7 +1252,7 @@ function attackFx(ev, L, hit, ranged, f) {
     else R.sparks(def.idx, hit, { n: 6, colors: ['#e7e5e4', '#a8a29e'], speed: 0.6 });
   } else if (t === 'blackknight') {
     // Lange Axt: schwingt vom Ritter über das Ziel bis auf das Feld dahinter
-    R.axeSwing(att.idx, def.idx, hit - 160 * f, 260 * f);
+    R.axeSwing(att.idx, def.idx, hit - 280 * f, 300 * f, 320 * f);
     R.sparks(def.idx, hit, { n: 14 });
   } else {
     const big = t === 'troll' || t === 'giant' || t === 'griffin';
@@ -1375,7 +1375,8 @@ async function playEvent(ev, f, isAI, pan = true) {
       const { att, def } = ev;
       const ranged = statsOf(S, att).range > 1;
       if (isAI === true && f > 0) await sleep(R.ensureVisible(def.idx, 220 * f));
-      const L = 380 * f;
+      // Schwarzer Ritter: längerer Ablauf, damit der Axtschwung auch auf langsameren Handys sichtbar ist
+      const L = (att.type === 'blackknight' ? 640 : 380) * f;
       if (L > 0) {
         const hit = L * 0.5;
         attackSounds(ev, hit / 1000, ranged, isAI === 'quiet' ? 0.6 : 1);

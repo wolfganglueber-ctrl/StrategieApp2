@@ -410,13 +410,14 @@ export class Renderer {
   }
 
   // Lange Axt (Schwarzer Ritter): Stiel und Klinge schwingen vom Angreifer über das Ziel bis aufs Feld dahinter
-  axeSwing(fromIdx, toIdx, delay, ms = 260) {
+  axeSwing(fromIdx, toIdx, delay, ms = 300, hold = 320) {
     const a = this.center(fromIdx), b = this.center(toIdx);
     const ang = Math.atan2(b.y - a.y, b.x - a.x);
     const len = Math.hypot(b.x - a.x, b.y - a.y) * 2.1; // Klinge landet auf dem Feld hinter dem Ziel
     const px = a.x, py = a.y - HEX * 0.45;
-    this.addAnim(ms + 140, null, (ctx, q) => {
-      const p = Math.min(1, q * (ms + 140) / ms), fade = q > ms / (ms + 140) ? 1 - (q * (ms + 140) - ms) / 140 : 1;
+    // nach dem Schwung bleibt die Axt kurz auf dem Feld hinter dem Ziel liegen und blendet dann aus
+    this.addAnim(ms + hold, null, (ctx, q) => {
+      const t = q * (ms + hold), p = Math.min(1, t / ms), fade = t > ms + hold * 0.4 ? 1 - (t - ms - hold * 0.4) / (hold * 0.6) : 1;
       const e = easeInOut(p), a0 = ang - 1.5, th = a0 + 1.5 * e; // endet genau auf der Linie Ritter–Ziel–dahinter
       ctx.save();
       ctx.globalAlpha = fade;
@@ -434,10 +435,10 @@ export class Renderer {
       ctx.rotate(th);
       // Stiel
       ctx.strokeStyle = '#1c1917';
-      ctx.lineWidth = HEX * 0.13;
+      ctx.lineWidth = HEX * 0.17;
       ctx.beginPath(); ctx.moveTo(HEX * 0.15, 0); ctx.lineTo(len, 0); ctx.stroke();
       ctx.strokeStyle = '#57534e';
-      ctx.lineWidth = HEX * 0.04;
+      ctx.lineWidth = HEX * 0.06;
       ctx.stroke();
       // Klinge (Halbmond) am Ende, Schneide in Schlagrichtung
       ctx.fillStyle = '#d6d3d1';
