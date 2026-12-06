@@ -1382,6 +1382,7 @@ async function playEvent(ev, f, isAI, pan = true) {
         attackSounds(ev, hit / 1000, ranged, isAI === 'quiet' ? 0.6 : 1);
         const fall = R.center(def.idx).x >= R.center(att.idx).x ? 1 : -1;
         if (ev.died) R.ghost({ ...att }, L + 450 * f, (L + 120 * f) / (L + 450 * f), def.idx, -fall);
+        else if (att.type === 'blackknight' && R.fx) { if (ev.advance != null) R.unitPos.set(att.id, R.center(att.idx)); } // steht still und schwingt die lange Axt (attackFx)
         else if (R.fx && !ranged && att.type !== 'tower') R.strike(att.id, att.idx, def.idx, L, ev.advance != null);
         else R.lunge(att.id, att.idx, def.idx, L, ranged, ev.advance != null, R.fx);
         if (R.fx) attackFx(ev, L, hit, ranged, f);

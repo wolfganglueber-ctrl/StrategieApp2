@@ -62,6 +62,7 @@ export class Renderer {
     this.overlay = {};
     this.anims = [];
     this.unitPos = new Map(); // id -> {x, y, s, rot}
+    this.swings = new Set(); // Axthiebe der Schwarzen Ritter
     this.fx = true; // Kampfeffekte
     this.hidden = new Set();
     this.cache = null;
@@ -415,8 +416,12 @@ export class Renderer {
     const ang = Math.atan2(b.y - a.y, b.x - a.x);
     const len = Math.hypot(b.x - a.x, b.y - a.y) * 2.1; // Klinge landet auf dem Feld hinter dem Ziel
     const px = a.x, py = a.y - HEX * 0.45;
-    // nach dem Schwung bleibt die Axt kurz auf dem Feld hinter dem Ziel liegen und blendet dann aus
-    this.addAnim(ms + hold, null, (ctx, q) => {
+    // nach dem Schwung bleibt die Axt kurz auf dem Feld hinter dem Ziel liegen und blendet dann aus;
+    // gezeichnet wird sie direkt nach den Figuren (drawSwings), nicht erst mit den übrigen Effekten
+    const sw = { p: -1, draw: null };
+    this.swings.add(sw);
+    this.addAnim(ms + hold, (q) => { sw.p = q; if (q >= 1) this.swings.delete(sw); }, null, delay);
+    sw.draw = (ctx, q) => {
       const t = q * (ms + hold), p = Math.min(1, t / ms), fade = t > ms + hold * 0.4 ? 1 - (t - ms - hold * 0.4) / (hold * 0.6) : 1;
       const e = easeInOut(p), a0 = ang - 1.5, th = a0 + 1.5 * e; // endet genau auf der Linie Ritter–Ziel–dahinter
       ctx.save();
@@ -453,7 +458,11 @@ export class Renderer {
       ctx.fillStyle = '#7f1d1d';
       ctx.beginPath(); ctx.arc(len * 0.91, HEX * 0.1, HEX * 0.06, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
-    }, delay);
+    };
+  }
+
+  drawSwings(ctx) {
+    for (const sw of this.swings) if (sw.p >= 0 && sw.p < 1) sw.draw(ctx, sw.p);
   }
 
   // Funken/Splitter: kleine Teilchen fliegen auseinander und fallen
@@ -1603,10 +1612,16 @@ export class Renderer {
       } else this.drawUnit(ctx, u, c.x, c.y, pos?.s ?? 1, exhausted, pos?.flash || 0, ready, now, !!pos?.fly);
     }
 
-    if (this.cityYields && this.showYields) this.drawYields(ctx, fog, vr);
+    if (this.swings.size) this.drawSwings(ctx);
 
-    // Kampfvorschau über jedem Ziel
-    if (o.targets) for (const t of o.targets.values()) this.forecastBubble(ctx, t);
+    // Plakette und Vorschau abgesichert: ein Fehler darin darf die Kampfeffekte darunter nicht verschlucken
+    try {
+      if (this.cityYields && this.showYields) this.drawYields(ctx, fog, vr);
+      // Kampfvorschau über jedem Ziel
+      if (o.targets) for (const t of o.targets.values()) this.forecastBubble(ctx, t);
+    } catch (e) {
+      if (!this.drawErr) { this.drawErr = true; console.error(e); }
+    }
 
     for (const a of this.anims) if (a.draw && a.p >= 0) a.draw(ctx, a.p);
   }
