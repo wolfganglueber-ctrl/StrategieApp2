@@ -267,10 +267,10 @@ function attackSpot(u, target, occ) {
 }
 
 // Angreifer für ein Ziel: erst Fernkämpfer, dann wer schon steht, dann wer heranrücken muss
-// Zauberer ziehen mit der Gruppe, greifen aber nicht automatisch mit an
+// Zauberer ziehen mit der Gruppe; mit angreifen nur Kriegsmagier (Entwicklung Feuerkugel), die übrigen heilen
 function groupAttackers(target, occ) {
   return groupUnits()
-    .filter((u) => !UNITS[u.type].healer)
+    .filter((u) => !UNITS[u.type].healer || unitUpList(S, u.owner, u.type).includes('m3a'))
     .map((u) => ({ u, spot: attackSpot(u, target, occ) }))
     .filter((x) => x.spot != null)
     .sort((a, b) => statsOf(S, b.u).range - statsOf(S, a.u).range || (a.spot !== a.u.idx) - (b.spot !== b.u.idx))
@@ -1265,6 +1265,7 @@ function attackFx(ev, L, hit, ranged, f) {
   if (ev.died) R.dust(att.idx, L + 250 * f, { n: 8 });
   for (const h of ev.splash || []) {
     if (t === 'dragon') R.sparks(h.idx, hit + 60 * f, { n: 8, colors: ['#fde047', '#fb923c'] });
+    else if (t === 'blackknight') { R.slash(h.idx, att.idx, hit, '#fecaca', true); R.sparks(h.idx, hit + 40 * f, { n: 14 }); }
     else R.dust(h.idx, hit + 60 * f, { n: 5, size: 0.8 });
   }
 }

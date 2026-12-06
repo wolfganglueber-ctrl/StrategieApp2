@@ -413,11 +413,11 @@ export class Renderer {
   axeSwing(fromIdx, toIdx, delay, ms = 260) {
     const a = this.center(fromIdx), b = this.center(toIdx);
     const ang = Math.atan2(b.y - a.y, b.x - a.x);
-    const len = Math.hypot(b.x - a.x, b.y - a.y) * 1.85;
+    const len = Math.hypot(b.x - a.x, b.y - a.y) * 2.1; // Klinge landet auf dem Feld hinter dem Ziel
     const px = a.x, py = a.y - HEX * 0.45;
     this.addAnim(ms + 140, null, (ctx, q) => {
       const p = Math.min(1, q * (ms + 140) / ms), fade = q > ms / (ms + 140) ? 1 - (q * (ms + 140) - ms) / 140 : 1;
-      const e = easeInOut(p), a0 = ang - 1.2, th = a0 + 1.5 * e;
+      const e = easeInOut(p), a0 = ang - 1.5, th = a0 + 1.5 * e; // endet genau auf der Linie Ritter–Ziel–dahinter
       ctx.save();
       ctx.globalAlpha = fade;
       // Bewegungsspur der Klinge
