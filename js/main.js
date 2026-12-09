@@ -134,16 +134,33 @@ function startSkirmish(setup) {
 }
 
 // Burgverteidigung: Wellen aus Toren am Kartenrand abwehren
+// Völker der Burgverteidigung: eigenes Volk und Volk der Angreifer ('random' = bei jedem Start neu ausgelost)
+function defenseFactions() {
+  const pick = (v) => (FACTIONS[v] ? v : FACTION_ORDER[Math.floor(Math.random() * FACTION_ORDER.length)]);
+  return { faction: pick(settings.defenseFaction || FACTION_ORDER[0]), enemy: pick(settings.defenseEnemy || 'random') };
+}
+
 function startDefense(diff) {
-  S = createDefenseGame({ seed: (Math.random() * 2 ** 31) >>> 0, diff });
+  const { faction, enemy } = defenseFactions();
+  S = createDefenseGame({ seed: (Math.random() * 2 ** 31) >>> 0, diff, faction, enemy });
   S.meta = { mode: 'defense', diff };
   enterGame();
   toast('🏰 Halte die Burg! Alle 2 Runden kommt eine Welle aus den roten Toren.', 4000);
 }
 
+function defenseFactionRow(key, withRandom) {
+  const box = el('div', { class: 'seg' });
+  const cur = settings[key] || (withRandom ? 'random' : FACTION_ORDER[0]);
+  const opts = [...(withRandom ? [['random', '🎲 Zufall']] : []), ...FACTION_ORDER.map((k) => [k, `${FACTIONS[k].icon} ${FACTIONS[k].name}`])];
+  for (const [v, label] of opts) box.append(el('button', { class: cur === v ? 'active' : '', style: 'flex:1 1 auto', onclick: () => { settings[key] = v; store.saveSettings(settings); openDefenseMenu(); } }, label));
+  return box;
+}
+
 function openDefenseMenu() {
   const best = store.defenseBest();
   openClosable(el('h2', {}, '🏰 Burgverteidigung'),
+    el('p', {}, el('b', {}, 'Dein Volk')), defenseFactionRow('defenseFaction', false),
+    el('p', {}, el('b', {}, 'Angreifer')), defenseFactionRow('defenseEnemy', true),
     el('p', {}, `Halte deine Burg gegen ${DEFENSE.waves} Wellen. Besiegte Angreifer bringen Beute, dazu kommt der Ertrag deiner Städte mit Ausbauten und Forschung. Nach jeder Welle wählst du eine von 3 Karten, eine davon wertet immer einen Rohstoff-Ertrag auf.`),
     ...DEFENSE_DIFFS.map((d, i) => el('button', { class: 'btn big' + (i === 1 ? ' primary' : ''), onclick: () => { closeModal(); startDefense(i); } },
       el('b', {}, d.name), el('small', { style: 'display:block' }, `${d.desc}${best[i] ? ` · Bestwert: Welle ${best[i]}` : ''}`))));
