@@ -1,5 +1,5 @@
 // Spielmodus „Burgverteidigung“: Gegnerwellen kommen alle 2 Runden aus Toren am Kartenrand und wollen die Burg.
-// Wirtschaft: fester Ertrag + Beute für besiegte Gegner. Nach jeder Welle eine von 3 Karten (gilt für diese Partie).
+// Wirtschaft: Stadtertrag wie im normalen Spiel (Ausbauten, Forschung) + Beute für besiegte Gegner. Nach jeder Welle eine von 3 Karten (gilt für diese Partie).
 import { UNITS, MAP_SIZES, TERRAIN, RES } from './data.js';
 import { createGame, modeHooks, spawnUnit, geoOf, buildOcc, cityOn, isStructure, statsOf } from './game.js';
 import { bfsDistances } from './mapgen.js';
@@ -9,7 +9,7 @@ export const DEFENSE = {
   waves: 30,
   every: 2, // Runden zwischen zwei Wellen
   firstWave: 2,
-  income: { food: 10, wood: 8, ore: 8, mana: 2 },
+  income: { food: 10, wood: 8, ore: 8, mana: 2 }, // nur noch Bezugswert für die Ertrags-Karten (Ertrag kommt aus den Städten)
   start: { food: 60, wood: 80, ore: 60, mana: 10 },
   loot: 1 / 3, // Anteil vom Kaufpreis eines besiegten Gegners
 };
@@ -178,7 +178,13 @@ function applyCard(state, c, ev) {
 }
 
 // ---------------------------------------------------------------- Einhängen in die Spielregeln
-modeHooks.income = (state, pid) => (pid === 0 ? { ...state.defense.income } : { food: 0, wood: 0, ore: 0, mana: 0 });
+// Ertrag kommt aus den Städten (realmYield); hier nur die Ertrags-Karten: state.defense.income zählt ab dem Grundwert DEFENSE.income
+modeHooks.incomeAdd = (state, pid) => {
+  const add = { food: 0, wood: 0, ore: 0, mana: 0 };
+  if (pid !== 0) return add;
+  for (const k in add) add[k] = Math.max(0, (state.defense.income[k] || 0) - (DEFENSE.income[k] || 0));
+  return add;
+};
 
 modeHooks.mods = (state, u, st) => {
   if (u.owner !== 0) return;

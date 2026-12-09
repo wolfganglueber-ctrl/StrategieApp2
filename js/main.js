@@ -144,7 +144,7 @@ function startDefense(diff) {
 function openDefenseMenu() {
   const best = store.defenseBest();
   openClosable(el('h2', {}, '🏰 Burgverteidigung'),
-    el('p', {}, `Halte deine Burg gegen ${DEFENSE.waves} Wellen. Besiegte Angreifer bringen Beute, dazu gibt es einen festen Ertrag. Nach jeder Welle wählst du eine von 3 Karten.`),
+    el('p', {}, `Halte deine Burg gegen ${DEFENSE.waves} Wellen. Besiegte Angreifer bringen Beute, dazu kommt der Ertrag deiner Städte mit Ausbauten und Forschung. Nach jeder Welle wählst du eine von 3 Karten.`),
     ...DEFENSE_DIFFS.map((d, i) => el('button', { class: 'btn big' + (i === 1 ? ' primary' : ''), onclick: () => { closeModal(); startDefense(i); } },
       el('b', {}, d.name), el('small', { style: 'display:block' }, `${d.desc}${best[i] ? ` · Bestwert: Welle ${best[i]}` : ''}`))));
 }
@@ -2592,7 +2592,7 @@ function renderHelp() {
     <p>Vor dem Spiel wählst du dein Volk (Kampagne: einmal für alle Welten, jede Welt hat ein festes Gegnervolk). Alle Völker haben dieselben 13 Rollen (billig, Fernkampf, schnell, Verteidiger, Elite, Flieger, Belagerung, Magier, Bestie, Riese, Titan, Drache), aber eigene Namen, Kosten und Werte:</p>
     ${FACTION_ORDER.map((k) => `<p><b>${FACTIONS[k].icon} ${FACTIONS[k].name}</b> – ${FACTIONS[k].style}. ${FACTIONS[k].ability}</p>`).join('')}
     <h3>🏰 Burgverteidigung</h3>
-    <p>Eigener Spielmodus im Hauptmenü: Alle ${DEFENSE.every} Runden kommt eine Gegnerwelle aus 2–3 roten Toren am Kartenrand und will deine Burg. Hältst du ${DEFENSE.waves} Wellen durch, gewinnst du; fällt die Burg, ist die Partie vorbei. Auf Welle 10, 20 und 30 kommen Bosse. Du bekommst einen festen Ertrag pro Runde und für jeden besiegten Angreifer Beute (ein Drittel seines Preises). Nach jeder Welle wählst du eine von 3 Karten, die bis zum Ende der Partie gilt. Einzel-Verbesserungen gehen hier bis Stufe 5, Ränge kommen schneller, Unterhalt fällt weg und die Burg darf mehr Türme und Wälle tragen. Andere Städte plündern die Angreifer nur (sie werden neutral).</p>
+    <p>Eigener Spielmodus im Hauptmenü: Alle ${DEFENSE.every} Runden kommt eine Gegnerwelle aus 2–3 roten Toren am Kartenrand und will deine Burg. Hältst du ${DEFENSE.waves} Wellen durch, gewinnst du; fällt die Burg, ist die Partie vorbei. Auf Welle 10, 20 und 30 kommen Bosse. Du bekommst den Ertrag deiner Städte (mit Wirtschaftsgebäuden, Stadtausbau und Forschung wie im normalen Spiel) und für jeden besiegten Angreifer Beute (ein Drittel seines Preises). Nach jeder Welle wählst du eine von 3 Karten, die bis zum Ende der Partie gilt. Einzel-Verbesserungen gehen hier bis Stufe 5, Ränge kommen schneller, Unterhalt fällt weg und die Burg darf mehr Türme und Wälle tragen. Andere Städte plündern die Angreifer nur (sie werden neutral).</p>
     <h3>Rohstoffe</h3>
     <p>Jede Stadt besitzt das Gebiet um sich herum (farbig umrandet). Jedes Feld darin liefert dir jede Runde einen Rohstoff:
     <b>Wiese</b> und <b>See</b> → Nahrung, <b>Wald</b> → Holz, <b>Hügel</b> und <b>Gebirge</b> → Erz.

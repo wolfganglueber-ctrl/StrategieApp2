@@ -638,7 +638,6 @@ export function boostedYield(state, pid, k, base) {
 
 // Ertrag des ganzen Reichs pro Runde vor Unterhalt: Summe aller Städte (inkl. Forschung), Kaiser-KI +50 %
 export function realmYield(state, pid, territory = computeTerritory(state)) {
-  if (state.defense && modeHooks.income) return modeHooks.income(state, pid);
   const inc = { food: 0, wood: 0, ore: 0, mana: 0 };
   state.cities.forEach((c, ci) => {
     if (c.owner !== pid) return;
@@ -651,6 +650,8 @@ export function realmYield(state, pid, territory = computeTerritory(state)) {
   if (F.manaPerCity) inc.mana += F.manaPerCity * cityCount(state, pid);
   const bonus = state.players[pid].incomeBonus || 0;
   if (bonus) for (const k of RES) inc[k] = Math.round(inc[k] * (1 + bonus));
+  // Burgverteidigung: Ertrags-Karten kommen zum Stadtertrag dazu
+  if (state.defense && modeHooks.incomeAdd) { const add = modeHooks.incomeAdd(state, pid); for (const k of RES) inc[k] += add[k] || 0; }
   return inc;
 }
 
