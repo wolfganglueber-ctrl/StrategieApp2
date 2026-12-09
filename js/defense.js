@@ -149,7 +149,7 @@ function cardPool(state) {
   cards.push({ kind: 'mod', type: 'all', stat: 'hp', val: 3, title: '★ Alle Einheiten +3 Leben', w: 0.4, rare: true });
   return cards;
 }
-function drawCards(state) {
+export function drawCards(state) {
   const rng = mulberry32((state.config.seed * 7 + state.defense.wave * 131) >>> 0);
   const pool = cardPool(state);
   const out = [];
@@ -157,6 +157,11 @@ function drawCards(state) {
     let tot = pool.reduce((a, c) => a + c.w, 0), r = rng() * tot, i = 0;
     for (; i < pool.length - 1; i++) { r -= pool[i].w; if (r <= 0) break; }
     out.push(pool.splice(i, 1)[0]);
+  }
+  // immer mindestens eine Karte, die einen Rohstoff-Ertrag aufwertet (Wunsch Wolfgang): sonst ersetzt sie die letzte
+  if (!out.some((c) => c.kind === 'income')) {
+    const inc = pool.filter((c) => c.kind === 'income');
+    if (inc.length) out[out.length - 1] = inc[Math.floor(rng() * inc.length)];
   }
   return out.map(({ w, ...c }) => c);
 }
