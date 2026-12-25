@@ -19,7 +19,7 @@ export const TERRAIN = {
   forest: { name: 'Wald', pass: true, res: 'wood' },
   hill: { name: 'Hügel', pass: true, res: 'ore' },
   mountain: { name: 'Gebirge', pass: false, res: 'ore', n: 2 },
-  water: { name: 'See', pass: false, res: 'food' },
+  water: { name: 'See', pass: false, res: null }, // liefert nichts (seit 1.40)
   clay: { name: 'Lehm', pass: true, res: 'ore' }, // gesprengtes Gebirge
 };
 

@@ -705,12 +705,13 @@ export function cityYield(state, ci, territory = computeTerritory(state), level)
   return inc;
 }
 
-// Rohstoff eines Feldes: Traubenhain → Mana, Grube → Erz, Schonung/Baustelle → nichts, sonst das Gelände (Gebirge zählt 2)
+// Rohstoff eines Feldes: Traubenhain → Mana, Grube → Erz, Schonung/Baustelle und See → nichts, sonst das Gelände (Gebirge zählt 2)
 export function tileRes(state, i) {
   if (state.grapes?.includes(i)) return { res: 'mana', n: 1 };
   if (state.pits?.includes(i)) return { res: 'ore', n: 1 };
   if (state.plants?.some((p) => p.idx === i)) return null;
   const T = TERRAIN[state.terrain[i]];
+  if (!T.res) return null; // Seen liefern nichts
   return { res: T.res, n: T.n || 1 };
 }
 
