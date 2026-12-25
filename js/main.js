@@ -680,7 +680,8 @@ function onTap(sx, sy) {
   const c = cityOn(S, i);
   const wasCity = sel.cityIdx != null; // offenes Stadtmenü: gewählten Reiter (Einheiten/Gebäude) für die nächste Stadt behalten
   clearSel();
-  if (c && c.owner === S.current && !u) { if (!wasCity) { cityTab = 'units'; buildGroup = null; } sel.cityIdx = i; }
+  // eigene Stadt, auch wenn ein Gegner darauf steht: Stadtmenü öffnen (neue Einheiten erscheinen auf freien Feldern daneben)
+  if (c && c.owner === S.current && (!u || u.owner !== S.current)) { if (!wasCity) { cityTab = 'units'; buildGroup = null; } sel.cityIdx = i; }
   else sel.infoIdx = i;
   refresh();
 }
