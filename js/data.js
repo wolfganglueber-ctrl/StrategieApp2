@@ -242,7 +242,7 @@ export const PERKS = {
   swift: { name: 'Flink', icon: '💨', desc: '+1 Bewegung' },
   hunter: { name: 'Jäger', icon: '🎯', desc: 'Durchschlag +20 gegen Reiter, Ritter, Greifenreiter, Trolle und Drachen' },
   fire: { name: 'Brandgeschosse', icon: '🔥', desc: 'Flächenschaden +25 Prozentpunkte (Katapult 75 %; beim Drachen trifft der Atem zusätzlich die Nachbarn mit 25 %)' },
-  greatheal: { name: 'Großheiler', icon: '💚', desc: 'Heilt 3 Leben mehr' },
+  greatheal: { name: 'Großheiler', icon: '💚', desc: 'Heilt 6 Leben mehr' },
   wideaura: { name: 'Weite Aura', icon: '🌀', desc: 'Schutzaura reicht 1 Feld weiter' },
   rampage: { name: 'Wüten', icon: '💥', desc: 'Trifft auch Gegner neben dem Ziel mit 30 % Schaden' },
   lance: { name: 'Lange Lanze', icon: '🗡️', desc: 'Nahkämpfer schlagen nicht zurück' },
@@ -284,7 +284,7 @@ export function upkeepOf(type) {
   return T.upkeep || { food: 2 * (T.supply || 1) };
 }
 export const AURA = { radius: 1, radius2: 2, def: 15, splash: 0.5 };
-export const HEAL = { base: 4, blessing: 2, range: 3 };
+export const HEAL = { base: 8, medic: 4, blessing: 4, great: 6, area: 0.5, range: 3 };
 
 // Türme: Ausbaustufen 1–3
 export const TOWER_LEVELS = [null,
@@ -336,10 +336,10 @@ export const TECHS = {
   guild: { branch: 'eco', name: 'Handelsgilde', icon: '💰', cost: { food: 45, wood: 40, ore: 30 }, req: ['plough'], desc: 'Handel 2:1 statt 3:1 (braucht einen Markt)' },
   granary: { branch: 'eco', name: 'Kornspeicher', icon: '🏚️', cost: { food: 10, wood: 26, ore: 10 }, req: ['plough'], desc: 'Unterhalt der Armee: ein Viertel weniger Nahrung' },
   masonry: { branch: 'eco', name: 'Baukunst', icon: '🏛️', cost: { wood: 24, ore: 16 }, req: ['saw', 'mining'], desc: 'Stadtausbau 25 % günstiger' },
-  medic: { branch: 'def', name: 'Heilkunde', icon: '🌿', cost: { food: 28 }, req: [], desc: 'Zauberer heilen 2 mehr' },
+  medic: { branch: 'def', name: 'Heilkunde', icon: '🌿', cost: { food: 28 }, req: [], desc: 'Zauberer heilen 4 mehr' },
   stonework: { branch: 'def', name: 'Steinmetz', icon: '🧱', cost: { wood: 12, ore: 20 }, req: [], desc: 'Türme +6 Leben, Mauer +10 % Verteidigung mehr (50 % statt 40 %)' },
   enlight: { branch: 'def', name: 'Erleuchtung', icon: '✨', cost: { food: 20, ore: 18, mana: 10 }, req: ['medic'], desc: 'Schutzaura der Zauberer reicht 2 Felder weit' },
-  blessing: { branch: 'def', name: 'Segen', icon: '🙏', cost: { food: 24, wood: 14, mana: 10 }, req: ['medic'], desc: 'Zauberer heilen 2 mehr' },
+  blessing: { branch: 'def', name: 'Segen', icon: '🙏', cost: { food: 24, wood: 14, mana: 10 }, req: ['medic'], desc: 'Zauberer heilen 4 mehr' },
   battlements: { branch: 'def', name: 'Wehrgang', icon: '🏯', cost: { wood: 20, ore: 30 }, req: ['stonework'], desc: 'Steinwälle +12 Leben' },
   keep: { branch: 'def', name: 'Burgausbau', icon: '🏰', cost: { food: 20, wood: 24, ore: 30 }, req: ['stonework'], desc: 'Alle 7 Burgfelder: +10 % Verteidigung (40 % statt 30 %)' },
   towers2: { branch: 'def', name: 'Turmbaukunst', icon: '🗼', cost: { wood: 20, ore: 28 }, req: ['stonework'], mod: { tower: { range: 1, atk: 2 } }, desc: 'Türme +1 Reichweite, +2 Angriff' },
@@ -404,7 +404,7 @@ export const UNIT_UPS = {
     U('m1', 'Verzauberte Schuhe', '+1 Bewegung', { move: 1 }),
     U('m2', 'Kristallstab', '+3 Leben', { hp: 3 }),
     [U('m3a', 'Kriegsmagier', 'Feuerkugel: +4 Angriff, +1 Reichweite', { atk: 4, range: 1 }), U('m3b', 'Heiliger Hüter', 'Schutzaura 1 Feld weiter', {}, 'wideaura')],
-    U('m4', 'Elixier', 'Heilt 3 mehr', {}, 'greatheal'),
+    U('m4', 'Elixier', 'Heilt 6 mehr', {}, 'greatheal'),
     U('m5', 'Erzmagier', '+2 Angriff, +10 % Verteidigung', { atk: 2, def: 10 }),
   ],
   blackknight: [
@@ -476,7 +476,7 @@ export const SKILLS = {
   range2: { name: 'Fernschuss', icon: '🎯', desc: '+2 Reichweite (statt +1)', req: 'range1' },
   firearrow: { name: 'Brandpfeile', icon: '🔥', desc: 'Flächenschaden: Gegner neben dem Ziel bekommen 25 % des Schadens' },
   freeze: { name: 'Vereisen', icon: '❄️', desc: 'Statt zu heilen einen Gegner bis 3 Felder weit vereisen: er setzt eine Runde aus (Titanen sind immun)' },
-  areaheal: { name: 'Flächenheilung', icon: '✨', desc: 'Beim Heilen bekommen auch die eigenen Einheiten neben dem Ziel 25 % ihres Lebens zurück' },
+  areaheal: { name: 'Flächenheilung', icon: '✨', desc: 'Beim Heilen bekommen auch die eigenen Einheiten neben dem Ziel 50 % ihres Lebens zurück' },
   bomb: { name: 'Bergsprengung', icon: '💣', desc: 'Statt zu heilen ein Gebirge bis 3 Felder weit sprengen: es wird zu begehbarem Lehm' },
 };
 export const SKILL_COST = 80; // Prozent des Kaufpreises

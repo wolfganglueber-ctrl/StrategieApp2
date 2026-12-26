@@ -1,5 +1,5 @@
 // KI-gegen-KI-Simulation: prüft Regeln auf Fehler und misst die Stärke der Schwierigkeitsstufen.
-// Aufruf: node tools/sim.mjs [spiele=20] [stufeA=3] [stufeB=2] [größe=M]
+// Aufruf: node tools/sim.mjs [spiele=20] [stufeA=3] [stufeB=2] [größe=XL]
 import { createGame, applyAction } from '../js/game.js';
 import { planAction } from '../js/ai.js';
 import { mulberry32 } from '../js/rng.js';

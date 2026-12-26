@@ -10,7 +10,7 @@ Rundenbasiertes 2D-Strategiespiel (Mittelalter) mit schöner Textur-Grafik. Hexf
 | --- | --- |
 | `npm start` | Statischer Server auf http://localhost:8080 (alternativ `python3 -m http.server 8080`) |
 | `npm test` | `node tools/test.mjs`: erzeugt alle 50 Level und spielt ~90 KI-Partien auf Regelfehler durch (dauert 1–3 Min.) |
-| `npm run sim -- 20 4 3 L` | KI-Balancing: 20 Partien Stufe 4 gegen 3 auf Kartengröße L |
+| `npm run sim -- 20 4 3 XL` | KI-Balancing: 20 Partien Stufe 4 gegen 3 auf Kartengröße XL |
 | `npm run build` | `dist/hexkrone.html`: alles in einer Datei (wird nicht eingecheckt) |
 | `npm run build:artifact` | `dist/hexkrone-artifact.html`: Version für das claude.ai-Artefakt |
 

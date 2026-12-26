@@ -974,7 +974,7 @@ export function inAura(state, u, idx = u.idx) {
 
 // Heilen: Zauberer heilt eine eigene Einheit bis 3 Felder entfernt (statt anzugreifen)
 export function healAmount(state, u) {
-  return HEAL.base + (hasTech(state, u.owner, 'medic') ? 2 : 0) + (hasTech(state, u.owner, 'blessing') ? HEAL.blessing : 0) + (hasPerk(u, 'greatheal') ? 3 : 0);
+  return HEAL.base + (hasTech(state, u.owner, 'medic') ? HEAL.medic : 0) + (hasTech(state, u.owner, 'blessing') ? HEAL.blessing : 0) + (hasPerk(u, 'greatheal') ? HEAL.great : 0);
 }
 export function needsHeal(state, healer, t) {
   return t.hp < statsOf(state, t).hp;
@@ -1162,13 +1162,13 @@ function applyActionCore(state, a) {
       u.moved = true;
       u.acted = true;
       ev.push({ k: 'heal', id: t.id, idx: t.idx, amount: h, by: u.id, from: u.idx });
-      // Flächenheilung: eigene Nachbarn des Ziels bekommen 25 % ihres Lebens zurück
+      // Flächenheilung: eigene Nachbarn des Ziels bekommen 50 % ihres Lebens zurück
       if (hasSkill(u, 'areaheal') && (player.res.mana || 0) >= MANA.areaheal) {
         player.res.mana -= MANA.areaheal;
         const geo = geoOf(state);
         for (const o of state.units) {
           if (o === t || o.owner !== pid || isStructure(o) || geo.dist(o.idx, t.idx) !== 1) continue;
-          const max = statsOf(state, o).hp, hh = Math.min(max - o.hp, Math.ceil(max / 4));
+          const max = statsOf(state, o).hp, hh = Math.min(max - o.hp, Math.ceil(max * HEAL.area));
           if (hh > 0) { o.hp += hh; ev.push({ k: 'heal', id: o.id, idx: o.idx, amount: hh }); }
         }
       }

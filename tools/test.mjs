@@ -1,5 +1,5 @@
 // Schnelltests: alle Kampagnenlevel erzeugen, Zufallsspiele in allen Größen ohne Fehler durchspielen.
-import { createGame, applyAction, cloneState, computeCombat, statsOf, spawnUnit, canRecruit, splashDamage, getBombTargets, migrateState, stormArea, canTerraform, incomeOf, realmYield, cityTiles, cityYield, unitCost, unitName, startTurn, endTurn, computeTerritory, canAttack } from '../js/game.js';
+import { createGame, applyAction, cloneState, computeCombat, healAmount, statsOf, spawnUnit, canRecruit, splashDamage, getBombTargets, migrateState, stormArea, canTerraform, incomeOf, realmYield, cityTiles, cityYield, unitCost, unitName, startTurn, endTurn, computeTerritory, canAttack } from '../js/game.js';
 import { getGeo } from '../js/hex.js';
 import { planAction } from '../js/ai.js';
 import { getLevels } from '../js/levels.js';
@@ -446,6 +446,24 @@ for (const [k, b] of BOT_ORDER.entries()) {
   check(s.cities.some((c) => c.owner === 0), `Bot ${b} hat nach 15 Runden keine Stadt mehr`);
 }
 console.log('Spieler-Bots ohne Regelfehler');
+
+// Zauberer: verdoppelte Heilung (Grundwert, Forschung, Großheiler, Flächenheilung)
+{
+  const s = createGame({ seed: 5, cols: 12, rows: 12, biome: 'mixed', players: [{ human: true }, { ai: 1 }] });
+  const spots = getGeo(s.cols, s.rows).nb.findIndex((nb, i) => nb.filter((j) => j >= 0).length === 6 && [i, ...nb].every((j) => !s.units.some((u) => u.idx === j)));
+  const nb = getGeo(s.cols, s.rows).nb[spots];
+  const m = spawnUnit(s, 'mage', 0, nb[0], true), t = spawnUnit(s, 'blackknight', 0, spots, true), o = spawnUnit(s, 'blackknight', 0, nb[3], true);
+  check(healAmount(s, m) === 8, `Zauberer heilt 8 (${healAmount(s, m)})`);
+  s.players[0].tech.push('medic', 'blessing');
+  m.perks = ['greatheal'];
+  check(healAmount(s, m) === 22, `Zauberer mit Forschung und Großheiler heilt 22 (${healAmount(s, m)})`);
+  m.skills = ['areaheal'];
+  m.moved = m.attacked = false;
+  s.players[0].res.mana = 10;
+  t.hp = o.hp = 1;
+  const max = statsOf(s, o).hp;
+  check(applyAction(s, { type: 'heal', unitId: m.id, targetId: t.id }) && t.hp === 23 && o.hp === 1 + Math.ceil(max / 2), `Flächenheilung 50 % (${t.hp}, ${o.hp} von ${max})`);
+}
 
 let games = 0;
 for (const size of Object.keys(MAP_SIZES)) {
