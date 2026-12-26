@@ -10,6 +10,7 @@ Version 1.44 (package.json 1.4.4, Branch `claude/elegant-bell-682siy`, baut auf 
 - Handy/PC getrennt (1.02): auf dem Handy kompakte Schrift/Leiste (Einstellung „Schriftgröße im Spiel“ Auto/60–100 %), Stadtmenü höher mit einem Bildlauf; PC wie 0.95.
 - Anzeigen: Reichsertrag oben, Ertrags-Plakette 2×2 über jeder Stadt, Testmodus-Zeile mit Rohstoffen der Gegner, Bau-Menü Wirtschaft/Einheiten.
 - Startbalance (0.91): Krieger 10/5, Schütze 10/4, Reiter 10/5 (anfällig für Pfeile), Wächter 15/2 mit 30/40 % – ein Wächter hält eine Siedlung gegen 1–2 Einheiten, fällt gegen 3 einfache Einheiten in 2 Runden.
+- Einzel-Verbesserungen lohnen sich (1.41: halbe Kosten, +50 % Wirkung, nur Einheiten; KI nutzt sie ab Stufe 4), Schnellmenü per langem Drücken (1.43), Zauberer heilen doppelt (1.44: 8 bis 22 Leben).
 - KI in 6 Stufen, seit 0.92 gleichmäßig gestaffelt (Eroberung, Kampf, Ausbau, höhere Einheiten, Verbesserungen); Spieler-Bots zur Abstimmung (0.93); Rohstoffbonus Schwer +10 %, Meister +25 %, Kaiser +45 %, Startguthaben aus. Türme mit Einzel-Verbesserungen und 4 Bauarten.
 - Großes Scrollen auf Episch entschärft (Kacheln begrenzt und vorab berechnet).
 - Spielmodus 🏰 Burgverteidigung: 30 Wellen aus Toren, Stadtertrag wie im normalen Spiel (seit 1.36) + Beute, Kartenwahl nach jeder Welle (Schritt 1 fertig, Schritt 2 offen – siehe 0.89/0.90).
@@ -181,8 +182,10 @@ Startwerte und Kampfformel (Commit e094f32, 16.10.) stammen aus dem Vorbild *The
   7. Wenn Wolfgang selbst testet: „keine Screenshots nötig“.
 
 # Offene Aufgaben
+- **Rückmeldung abwarten (1.43/1.44):** Schnellmenü – passt die Haltezeit von 0,5 s (`js/input.js`)? Türme und Spezialisierung im Schnellmenü sind noch nicht im Browser geprüft. Flächenheilung mit 50 % evtl. zu stark. KI-Staffelung nach 1.44 (je 20 Partien, XL): 4:3 18:2, 5:4 14:6, 6:5 14:6.
+- Wolfgang wollte noch weitere Auffälligkeiten aus 1.35–1.40 aufschreiben (noch nicht gekommen).
 - **Rückmeldung abwarten (1.41):** Fühlt sich Stufe 5/6 mit weniger, aber starken Einheiten gut an? Burgverteidigung (1.36/1.37, Wolfgang hat noch nicht getestet) ist durch billigere/stärkere Verbesserungen leichter geworden – ggf. Wellen anpassen. Mögliche Folge: größere Zuschläge für Schwarzen Ritter, Troll, Drache.
-- Erledigt: Axt des Schwarzen Ritters fehlte, weil auf Wolfgangs Android-Handy „Kampfeffekte“ aus war (soll so bleiben). Nahrung am Wasser reicht.
+- Hinweis: Auf Wolfgangs Android-Handy ist „Kampfeffekte“ aus, darum kein Axt-Hieb beim Schwarzen Ritter (soll so bleiben).
 - Zweite Linie `claude/loving-ride-w1sbg5` (eigene 1.33–1.37 vom 01.12.: Gebäude-Details am Stadtrand, Burgverteidigung mit einem Tor und 20 Wellen) ist nicht enthalten; Wolfgang arbeitet mit der 1.40-Linie weiter. Der GitHub-Hauptzweig steht noch auf 0.5, neue Sitzungen starten deshalb dort – zuerst den neuesten Zweig holen.
 - **An Neustart erinnern (Wolfgangs Wunsch):** bei langem Chatverlauf `/fertig` + neue Sitzung mit `/start` vorschlagen (spart Nutzungslimit; lange Sitzungen werden pro Schritt teurer).
 - Völker Schritt 2 (Rest): Magier-Besonderheiten (Runenmeister-Aura +Angriff, Hexenmeister stärkere Heilung) fehlen noch. Figuren sind fertig (1.07); Kampf-Animationen: Feuerspucker zeigen Feuer, Irrlichtwerfer Zauberkugeln; Axtwerfer werfen noch einen Pfeil, Besenhexe/Wyvern nutzen die Greifen-Effekte. Burgverteidigung: Verbesserungen sind seit 1.07 viel billiger – Balance prüfen.
@@ -212,7 +215,7 @@ Vergleichsbild heute: `scratchpad/staedte.mjs` rendert Stufe 1–5 (Dorf, mit Ma
 
 **In einem Satz:** Städte-Plan Schritt 2 (wachsende Burg der Hauptstadt, Holzburg → Königsburg) mit Bildern im Chat vorschlagen.
 
-Stand 1.44 fertig, Rückmeldung abwarten. Älter – Stand 1.40: Wolfgang hat in dieser Sitzung noch nicht gewählt, womit es weitergeht (Vorschlag: Hauptstadt-Burg). Älter – Stand 1.29 (Städte nach Stufen, Mauer ohne Türme; Bedienung: Einheitenknöpfe verrutschen nicht, Türme/Wälle nacheinander setzen; Siedlungen selbst gründen: Kreis mit Abstand 5 zu eigenen Städten, eine je Runde, ältere Gebiete bleiben, steigende Kosten). Wolfgang probiert den Modus aus und gibt Rückmeldung. Danach Tierbeine nach dem Wolf-Vorbild auf Pferd, Greif und Raptor übertragen oder Spielthemen (Magier-Besonderheiten, Burgverteidigung Schritt 2).
+Stand 1.44 fertig: neue Sitzung auf Branch `claude/elegant-bell-682siy` fortsetzen, zuerst Rückmeldung zu 1.41–1.44 abfragen, dann Hauptstadt-Burg vorschlagen. Älter – Stand 1.40: Wolfgang hat in dieser Sitzung noch nicht gewählt, womit es weitergeht (Vorschlag: Hauptstadt-Burg). Älter – Stand 1.29 (Städte nach Stufen, Mauer ohne Türme; Bedienung: Einheitenknöpfe verrutschen nicht, Türme/Wälle nacheinander setzen; Siedlungen selbst gründen: Kreis mit Abstand 5 zu eigenen Städten, eine je Runde, ältere Gebiete bleiben, steigende Kosten). Wolfgang probiert den Modus aus und gibt Rückmeldung. Danach Tierbeine nach dem Wolf-Vorbild auf Pferd, Greif und Raptor übertragen oder Spielthemen (Magier-Besonderheiten, Burgverteidigung Schritt 2).
 
 Ab 1.22: Tierbeine immer nach dem Wolf-Vorbild (Vorderbein gerade, Hinterbein mit Sprunggelenk nach hinten, Pfote nach vorn, keine Trennlinien an Übergängen). Als Nächstes Wolfgang fragen: Beinform auf Pferd, Greif, Raptor usw. übertragen oder Spielthemen (Magier-Besonderheiten, Burgverteidigung Schritt 2). Große Einzelvorschau: `scratchpad/nah.mjs` (Wikinger) / `nahk.mjs` (Königreich).
 
