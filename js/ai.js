@@ -2,12 +2,12 @@
 // Die Schwierigkeit steuert Zufallsrauschen, Fehlerquote, Risikobewusstsein und Wirtschaft.
 import {
   UNITS, UNIT_ORDER, CITY_MAX_LEVEL, canAfford, BUILDINGS, citySlots, hasBuilding, RES, BASE_RES, TECHS, TOWER_UPGRADE, TOWERS_PER_CITY, structureLimit,
-  costTotal, ATK_TYPE, DEF_TABLE, DEF_MAX, UNIT_UPS, unitUpCost, boostCost, skillCost, plantCost, slotsUsed, usesSlot,
+  costTotal, ATK_TYPE, DEF_TABLE, DEF_MAX, UNIT_UPS, unitUpCost, boostCost, BOOST_MAX, skillCost, plantCost, slotsUsed, usesSlot,
 } from './data.js';
 import {
   geoOf, buildOcc, getMoves, getTargets, computeCombat, canMove, canAttack, cityOn, terrainDefense, hitDamage, unitRange, unitCap, canRecruit,
   spawnSpots, computeTerritory, incomeOf, tradeRate, statsOf, visibility, upgradeCostOf, techAvailable, canBuildTower, towersOfCity, splashDamage, getHealTargets, healAmount, perkOptions, unitCount, unitUpOptions, unitUpList, canBuild, canPetrify,
-  canBoost, skillOptions, getFreezeTargets, canStorm, stormArea, stormDamage, canTerraform, cityTiles, cityYield, canFuse, sweepTargets, canTowerKind, atkKind,
+  canBoost, skillOptions, getFreezeTargets, canStorm, stormArea, stormDamage, canTerraform, cityTiles, cityYield, canFuse, sweepTargets, boostAllCost, canTowerKind, atkKind,
   factionOf, unitCost, foundSpots, foundCost, tileRes,
 } from './game.js';
 import { bfsDistances } from './mapgen.js';
@@ -16,7 +16,8 @@ import { bfsDistances } from './mapgen.js';
 // Eroberung – calm: so viele Runden greift die KI Menschen nicht an (außer bei Gefahr für eigene Städte), maxCities, expand (Gier auf Dörfer)
 // Kampf – mistake, idle, noise (Fehler, Leerlauf, Rauschen), risk/lossW (Vorsicht), aggr, commit (Entschlossenheit gegen Stadtverteidiger)
 // Ausbau – upgrade (Gebäude/Stadtausbau), cityMax (höchste Stadtstufe), tech/maxTech (Forschung)
-// Einheiten – units (erlaubte Typen), unitUp (Einheiten-Entwicklung), boost (Einzel-Verbesserungen, auch Türme), armyCap (Armeegröße)
+// Einheiten – units (erlaubte Typen), unitUp (Einheiten-Entwicklung), boost (Einzel-Verbesserungen, auch Türme), armyCap (Armeegröße),
+// focus (ab Stufe 4: erst Truppen entwickeln und verbessern, dann nachkaufen), spend (Stufe 5/6: übrige Rohstoffe vollständig ausgeben)
 const U1 = ['warrior', 'archer', 'rider', 'defender'];
 const U2 = [...U1, 'knight', 'catapult'];
 const U3 = [...U2, 'griffin', 'mage', 'trebuchet'];
@@ -24,13 +25,14 @@ const U4 = [...U3, 'basilisk', 'blackknight', 'troll'];
 export const AI_PARAMS = {
   1: { noise: 6, mistake: 0.5, risk: 0, lossW: 0.3, smart: false, upgrade: 0.1, cityMax: 2, guard: 0.3, idle: 0.5, calm: 30, expand: 0.3, tech: 0.1, maxTech: 1, armyCap: 0.5, aggr: 0.5, commit: 0.4, maxCities: 2, units: U1, unitUp: 0, boost: 0 },
   2: { noise: 3.5, mistake: 0.3, risk: 0.3, lossW: 0.6, smart: false, upgrade: 0.25, cityMax: 2, guard: 0.3, idle: 0.25, calm: 25, expand: 0.55, tech: 0.3, maxTech: 3, armyCap: 0.6, aggr: 0.5, commit: 0.7, maxCities: 4, units: U2, unitUp: 0.1, boost: 0 },
-  3: { noise: 2, mistake: 0.15, risk: 0.6, lossW: 0.9, smart: true, upgrade: 0.45, guard: 0.8, idle: 0.1, calm: 10, expand: 0.8, tech: 0.55, maxTech: 7, armyCap: 0.9, aggr: 1, commit: 1, maxCities: 7, units: U3, unitUp: 0.3, boost: 0.1 },
-  4: { noise: 0.8, mistake: 0.03, risk: 0.85, lossW: 1, smart: true, upgrade: 0.75, guard: 0.95, idle: 0.03, calm: 5, expand: 1.05, tech: 0.8, maxTech: 12, armyCap: 1.2, aggr: 1.3, commit: 1.2, maxCities: 10, units: U4, unitUp: 0.6, boost: 0.25, saveTech: true },
-  5: { noise: 0.4, mistake: 0.02, risk: 0.95, lossW: 1, smart: true, upgrade: 0.9, guard: 1, idle: 0, calm: 2, expand: 1.2, tech: 0.9, armyCap: 1.45, aggr: 1.6, commit: 1.4, unitUp: 0.7, boost: 0.5, saveTech: true },
-  6: { noise: 0.4, mistake: 0, risk: 0.95, lossW: 1, smart: true, upgrade: 1, guard: 1, idle: 0, calm: 0, expand: 1.3, tech: 0.95, armyCap: 1.7, aggr: 1.8, commit: 1.5, unitUp: 0.8, boost: 0.8, saveTech: true },
+  3: { noise: 2, mistake: 0.15, risk: 0.6, lossW: 0.9, smart: true, upgrade: 0.45, guard: 0.8, idle: 0.1, calm: 10, expand: 0.8, tech: 0.55, maxTech: 7, armyCap: 0.9, aggr: 1, commit: 1, maxCities: 7, units: U3, unitUp: 0.3, boost: 0 },
+  4: { noise: 0.8, mistake: 0.03, risk: 0.85, lossW: 1, smart: true, upgrade: 0.75, guard: 0.95, idle: 0.03, calm: 5, expand: 1.05, tech: 0.8, maxTech: 12, armyCap: 1, aggr: 1.3, commit: 1.2, maxCities: 10, units: U4, unitUp: 0.6, boost: 0.25, focus: 0.4, saveTech: true },
+  5: { noise: 0.4, mistake: 0.02, risk: 0.95, lossW: 1, smart: true, upgrade: 0.9, guard: 1, idle: 0, calm: 2, expand: 1.2, tech: 0.9, armyCap: 1, aggr: 1.6, commit: 1.4, unitUp: 0.7, boost: 0.5, focus: 1, spend: true, saveTech: true },
+  6: { noise: 0.4, mistake: 0, risk: 0.95, lossW: 1, smart: true, upgrade: 1, guard: 1, idle: 0, calm: 0, expand: 1.3, tech: 0.95, armyCap: 1, aggr: 1.8, commit: 1.5, unitUp: 0.8, boost: 0.8, focus: 1, spend: true, saveTech: true },
 };
 
 const memory = { key: '', done: new Set() };
+const SPEND_RESERVE = 150; // reicht für den nächsten Stadtausbau
 
 // Wert einer Einheit: Kosten, Rang und Gesundheit
 function baseValue(u) {
@@ -399,6 +401,48 @@ function tradeAction(state, pid) {
   return null;
 }
 
+// Truppen stärken statt Masse: erst die häufigsten Einheitentypen entwickeln, dann Einheiten nahe der Front
+// einzeln verbessern (angefangene zuerst). all: alle Einheiten und Türme, um übrige Rohstoffe auszugeben
+function strengthenAction(state, ctx, pid, rng, all) {
+  const res = state.players[pid].res;
+  const troops = ctx.mine.filter((u) => canBoost(u) && u.type !== 'tower');
+  if (!all && troops.length < ctx.ownCities.length + 2) return null;
+  const counts = {};
+  for (const u of troops) if (UNIT_UPS[u.type]) counts[u.type] = (counts[u.type] || 0) + 1;
+  for (const [type, n] of Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, all ? 9 : 2)) {
+    const opts = n >= (all ? 1 : 3) ? unitUpOptions(state, pid, type) : [];
+    if (opts.length && canAfford(res, unitUpCost(type, unitUpList(state, pid, type).length))) return { type: 'unitUp', unit: type, id: opts[Math.floor(rng() * opts.length)].id };
+  }
+  const lv = (u, k) => (k ? u.boost?.[k] || 0 : Object.values(u.boost || {}).reduce((a, b) => a + b, 0));
+  const far = (u) => (ctx.distEnemy[u.idx] < 0 ? 99 : ctx.distEnemy[u.idx]);
+  // Titanen und Schwarze Ritter zahlen nach ihrem hohen Preis: nur mit übrigen Rohstoffen
+  const list = troops.filter((u) => all || (u.type !== 'mage' && far(u) <= 8 && UNITS[u.type].value <= 30))
+    .sort((a, b) => lv(b) - lv(a) || far(a) - far(b));
+  if (all) list.push(...ctx.mine.filter((u) => u.type === 'tower'));
+  let n = 0;
+  for (const u of list) {
+    const stats = (u.type === 'tower' ? ['hp', 'def', 'atk'] : ['atk', 'hp', 'def', 'pen']).filter((k) => lv(u, k) < BOOST_MAX).sort((a, b) => lv(u, a) - lv(u, b));
+    if (!stats.length) continue;
+    if (canAfford(res, boostAllCost(state, u))) return { type: 'boostAll', unitId: u.id };
+    for (const stat of stats) if (canAfford(res, boostCost(u.type, lv(u, stat)))) return { type: 'boost', unitId: u.id, stat };
+    if (!all && ++n >= 4) break;
+  }
+  return null;
+}
+
+// Rekrutieren: gefährdete Städte zuerst, sonst nahe an Zielen
+function recruitAction(state, ctx, P, pid, rng) {
+  const cityIdx = (c) => state.cityAt[c.idx];
+  const cities = ctx.ownCities
+    .filter((c) => spawnSpots(state, cityIdx(c), ctx.occ, ctx.territory).length)
+    .sort((a, b) => (ctx.cityDanger.get(b.idx) || 0) - (ctx.cityDanger.get(a.idx) || 0) || ctx.distCity[a.idx] - ctx.distCity[b.idx]);
+  for (const city of cities) {
+    const type = chooseRecruit(state, ctx, P, pid, cityIdx(city), rng);
+    if (type) return { type: 'recruit', idx: city.idx, unitType: type };
+  }
+  return null;
+}
+
 function economyAction(state, ctx, P, pid, rng) {
   const player = state.players[pid];
   const res = player.res;
@@ -541,6 +585,11 @@ function economyAction(state, ctx, P, pid, rng) {
       }
     }
   }
+  // Ab Stufe 4: Truppen verbessern geht vor Nachkaufen
+  if (P.focus && totalDanger <= 40 && rng() < P.focus) {
+    const s = strengthenAction(state, ctx, pid, rng, false);
+    if (s) return s;
+  }
   // Forschung, wenn Rohstoffe übrig sind (Eifer je nach Stufe)
   if ((P.tech ?? P.upgrade) > 0 && !saveTroll && player.tech.length < (P.maxTech ?? 99) && rng() < (P.tech ?? P.upgrade)) {
     const resSum = res.food + res.wood + res.ore;
@@ -580,15 +629,7 @@ function economyAction(state, ctx, P, pid, rng) {
     }
   }
   if (capped || (saveTroll && !wantArmy)) return null;
-  // Rekrutieren: gefährdete Städte zuerst, sonst nahe an Zielen
-  const cities = ctx.ownCities
-    .filter((c) => spawnSpots(state, cityIdx(c), ctx.occ, ctx.territory).length)
-    .sort((a, b) => (ctx.cityDanger.get(b.idx) || 0) - (ctx.cityDanger.get(a.idx) || 0) || ctx.distCity[a.idx] - ctx.distCity[b.idx]);
-  for (const city of cities) {
-    const type = chooseRecruit(state, ctx, P, pid, cityIdx(city), rng);
-    if (type) return { type: 'recruit', idx: city.idx, unitType: type };
-  }
-  return null;
+  return recruitAction(state, ctx, P, pid, rng);
 }
 
 // Liefert die nächste Aktion für den aktuellen KI-Spieler.
@@ -635,9 +676,16 @@ export function planAction(state, rng = Math.random) {
     if (best.action.type === 'attack' || best.action.type === 'heal' || best.action.type === 'freeze' || best.action.type === 'storm') memory.done.add(best.u.id);
     return best.action;
   }
-  if (memory.econ++ < 40) {
+  if (memory.econ++ < (P.spend ? 80 : 40)) {
     const e = economyAction(state, ctx, P, pid, rng);
     if (e) return e;
+    // Stufe 5/6: nichts horten – was über eine kleine Rücklage hinausgeht, stärkt Truppen und Türme
+    const res = state.players[pid].res;
+    if (P.spend && res.food + res.wood + res.ore > SPEND_RESERVE) {
+      // sind alle verbessert, wird auch über das Armeemaß hinaus nachgekauft
+      const s = strengthenAction(state, ctx, pid, rng, true) || recruitAction(state, ctx, P, pid, rng);
+      if (s) return s;
+    }
   }
   return { type: 'end' };
 }

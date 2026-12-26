@@ -4,7 +4,7 @@ import { getGeo } from '../js/hex.js';
 import { planAction } from '../js/ai.js';
 import { getLevels } from '../js/levels.js';
 import { generateMap } from '../js/mapgen.js';
-import { MAP_SIZES, BIOMES, UNITS, buildingYield, START_BONUS, citySlots, FACTION_ORDER, buildingName, buildingDesc, upText } from '../js/data.js';
+import { MAP_SIZES, BIOMES, UNITS, buildingYield, START_BONUS, citySlots, FACTION_ORDER, buildingName, buildingDesc, upText, boostCost, BOOST_ADD } from '../js/data.js';
 import { mulberry32 } from '../js/rng.js';
 import { createDefenseGame, waveUnits } from '../js/defense.js';
 import { BOTS, BOT_ORDER } from './bots.mjs';
@@ -376,6 +376,21 @@ const t0 = Date.now();
   s.players[0].res = { food: 9999, wood: 9999, ore: 9999, mana: 99 };
   check(applyAction(s, { type: 'boostAll', unitId: u.id }) && ['atk', 'def', 'hp', 'pen'].every((k) => u.boost[k] === 3) && u.hp === statsOf(s, u).hp, 'Alle Werte auf Maximum');
   check(!applyAction(s, { type: 'boostAll', unitId: u.id }), 'Alle Werte: nichts mehr zu verbessern');
+  // 1.41: Einheiten verbessern kostet die Hälfte, Türme unverändert; Angriff und Leben stärker
+  check(JSON.stringify(boostCost('knight', 0)) === JSON.stringify({ food: 2, wood: 1, ore: 2 }) && JSON.stringify(boostCost('tower', 0)) === JSON.stringify({ wood: 4, ore: 4 }), 'Kosten der Einzel-Verbesserung');
+  check(BOOST_ADD.atk[3] === 5 && BOOST_ADD.hp[3] === 15 && BOOST_ADD.def[3] === 15, 'Zuschläge der Einzel-Verbesserung');
+}
+// KI: bis Stufe 3 keine Einzel-Verbesserungen, Stufe 5/6 gibt ihre Rohstoffe dafür aus
+for (const ai of [3, 5, 6]) {
+  const s = createGame({ seed: 77, cols: 16, rows: 21, biome: 'plains', players: [{ ai }, { ai }] });
+  const pid = s.current, rng = mulberry32(5);
+  const home = s.cities.find((c) => c.owner === pid).idx;
+  for (const j of getGeo(s.cols, s.rows).within(home, 3).filter((i) => s.terrain[i] === 'plain' && !s.units.some((u) => u.idx === i)).slice(0, 5)) spawnUnit(s, 'knight', pid, j, true);
+  s.players[pid].res = { food: 1500, wood: 1500, ore: 1500, mana: 0 };
+  let a, n = 0;
+  while ((a = planAction(s, rng)).type !== 'end' && n++ < 300) check(applyAction(s, a), `KI-Aktion ${a.type}`);
+  const boosted = s.units.some((u) => u.owner === pid && u.boost), r = s.players[pid].res;
+  check(ai === 3 ? !boosted : boosted && Math.min(r.food, r.wood, r.ore) < 100, `Stufe ${ai}: Verbesserungen ${boosted}, Rest ${JSON.stringify(r)}`);
 }
 function unitById2(s, pid, idx) {
   return s.units.find((u) => u.owner === pid && u.idx === idx);

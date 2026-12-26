@@ -462,10 +462,11 @@ export function unitUpCost(type, tier) {
 }
 
 // Einzel-Verbesserungen: gelten nur für die eine ausgewählte Einheit (Kauf im Einheiten-Fenster).
-// Angriff, Verteidigung, Leben und Durchschlag je 3 Stufen mit festen Zuschlägen; jede Stufe kostet etwas
-// weniger als eine neue Einheit dieses Typs. Dazu Fähigkeiten je Einheitenklasse.
+// Angriff, Verteidigung, Leben und Durchschlag je 3 Stufen mit festen Zuschlägen; jede Stufe kostet nur
+// einen kleinen Teil einer neuen Einheit dieses Typs (siehe pctCost). Dazu Fähigkeiten je Einheitenklasse.
 // Stufen 4 und 5 gibt es nur in der Burgverteidigung
-export const BOOST_ADD = { atk: [0, 1, 2, 3, 4, 5], def: [0, 5, 10, 15, 20, 25], hp: [0, 3, 6, 10, 15, 20], pen: [0, 10, 20, 30, 40, 50] };
+// 1.41: Angriff und Leben um die Hälfte stärker (vorher 1/2/3 und 3/6/10)
+export const BOOST_ADD = { atk: [0, 2, 3, 5, 6, 8], def: [0, 5, 10, 15, 20, 25], hp: [0, 5, 10, 15, 22, 30], pen: [0, 10, 20, 30, 40, 50] };
 export const BOOST_MAX = 3;
 export const BOOST_COST = [60, 75, 90, 105, 120]; // Prozent des Kaufpreises
 export const BOOST_STATS = [['atk', 'Angriff', '⚔'], ['def', 'Verteidigung', '🛡'], ['hp', 'Leben', '❤'], ['pen', 'Durchschlag', '🗡']];
@@ -495,8 +496,9 @@ export function skillsFor(type) {
 const TOWER_BOOST_BASE = { wood: 18, ore: 18 };
 function pctCost(type, pct) {
   const c = {};
-  // 1.07: ein Drittel der früheren Kosten, aufgerundet
-  for (const [k, v] of Object.entries(type === 'tower' ? TOWER_BOOST_BASE : UNITS[type].cost)) c[k] = Math.ceil(Math.ceil((v * pct) / 100) / 3);
+  // 1.07: ein Drittel der früheren Kosten, aufgerundet; 1.41: Einheiten nur noch ein Sechstel, Türme unverändert
+  const div = type === 'tower' ? 3 : 6;
+  for (const [k, v] of Object.entries(type === 'tower' ? TOWER_BOOST_BASE : UNITS[type].cost)) c[k] = Math.ceil(Math.ceil((v * pct) / 100) / div);
   return c;
 }
 // Kosten der nächsten Stufe (lvl = 0..2) bzw. einer Fähigkeit
@@ -615,10 +617,10 @@ export const NEUTRAL_COLOR = { name: 'Neutral', main: '#9a9286', dark: '#5b554c'
 export const DIFFICULTIES = [
   { level: 1, name: 'Anfänger', desc: 'Nimmt sich ein Dorf und verteidigt sich, greift dich erst nach etwa 30 Runden zaghaft an. Nur einfache Einheiten.' },
   { level: 2, name: 'Leicht', desc: 'Etwa 18 Runden Schonfrist, höchstens 4 Städte, wenig Ausbau und Forschung, dazu Ritter und Katapulte.' },
-  { level: 3, name: 'Normal', desc: 'Etwa 10 Runden Schonfrist, höchstens 7 Städte, baut und forscht solide, nutzt Greifen, Zauberer und Triböcke, entwickelt Einheiten gelegentlich.' },
-  { level: 4, name: 'Schwer', desc: 'Nur 5 Runden Schonfrist, höchstens 10 Städte, baut und forscht eifrig, dazu Basilisken und Trolle, verbessert Einheiten gezielt, +10 % Rohstoffe.' },
-  { level: 5, name: 'Meister', desc: 'Kaum Schonfrist, erobert ohne Grenze, alle Einheiten inkl. Drache, verbessert viel, spielt fast fehlerfrei, +25 % Rohstoffe.' },
-  { level: 6, name: 'Kaiser', desc: 'Wie Meister, ohne Schonfrist, mit größerer Armee und +45 % Rohstoffen.' },
+  { level: 3, name: 'Normal', desc: 'Etwa 10 Runden Schonfrist, höchstens 7 Städte, baut und forscht solide, nutzt Greifen, Zauberer und Triböcke, entwickelt Einheitentypen gelegentlich.' },
+  { level: 4, name: 'Schwer', desc: 'Nur 5 Runden Schonfrist, höchstens 10 Städte, baut und forscht eifrig, dazu Basilisken und Trolle, verbessert erste Einheiten einzeln, +10 % Rohstoffe.' },
+  { level: 5, name: 'Meister', desc: 'Kaum Schonfrist, erobert ohne Grenze, alle Einheiten inkl. Drache, verbessert Truppen voll statt Masse zu kaufen, spielt fast fehlerfrei, +25 % Rohstoffe.' },
+  { level: 6, name: 'Kaiser', desc: 'Wie Meister, aber ohne Schonfrist und Fehler, angriffslustiger und mit +45 % Rohstoffen.' },
 ];
 
 // Kleinste Karte ist „Riesig“ (Klein, Mittel, Groß gibt es nicht mehr)
