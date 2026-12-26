@@ -438,6 +438,7 @@ function unitHeals(u) {
 
 function refresh() {
   if (!S) return;
+  drawQuick();
   updateVis();
   const occ = buildOcc(S);
   const o = { exhausted: new Set(), ready: new Set() };
@@ -547,6 +548,7 @@ function openCardChoice() {
 
 function onTap(sx, sy) {
   if (!S || busy || $('hud').classList.contains('hidden')) return;
+  if (quickClosed) { quickClosed = false; return; }
   $('combatTip')?.remove();
   hoverUnit = null;
   if (!humanTurn()) return;
@@ -782,12 +784,102 @@ function showCombatTip(x, y) {
 function onHold(x, y) {
   if (showCombatTip(x, y)) { vibrate(15); clearTimeout(holdTimer); holdTimer = setTimeout(() => $('combatTip')?.remove(), 5000); return; }
   const u = unitAtScreen(x, y);
+  if (u && openQuick(u)) { vibrate(15); return; }
   if (!u || sel.cityIdx != null) return;
   vibrate(15);
   setHover(u);
   clearTimeout(holdTimer);
   holdTimer = setTimeout(() => setHover(null), 4000);
 }
+
+// Schnellmenü (Handy: eigene Einheit lange drücken, PC: Rechtsklick): Verbesserungen direkt neben der Einheit kaufen
+let quickUnit = null; // Einheit des offenen Schnellmenüs
+let quickClosed = false; // dieser Tipp hat nur das Schnellmenü geschlossen
+function openQuick(u) {
+  if (!humanTurn() || busy || u.owner !== S.current || !canBoost(u) || sel.placeTower != null || sel.found != null || sel.terraform != null || sel.magic) return false;
+  closeQuick();
+  setHover(null);
+  quickUnit = u.id;
+  const box = el('div', { id: 'quickMenu', class: 'quick' });
+  // Der Finger liegt beim Öffnen noch auf: nur Tipps zählen, die im Menü begonnen haben
+  let armed = false;
+  box.addEventListener('pointerdown', () => { armed = true; });
+  box.addEventListener('click', (e) => { if (!armed) { e.stopPropagation(); e.preventDefault(); } }, true);
+  document.body.append(box);
+  drawQuick();
+  const c = R.center(u.idx), p = R.worldToScreen(c.x, c.y);
+  const w = box.offsetWidth, h = box.offsetHeight, gap = 34;
+  const top = document.querySelector('.topbar').getBoundingClientRect().bottom;
+  // neben der Einheit, wenn Platz ist, sonst darüber oder darunter
+  let x = p.x + gap, y = p.y - h / 2;
+  if (x + w > window.innerWidth - 8) x = p.x - gap - w;
+  if (x < 8) { x = p.x - w / 2; y = p.y - gap - h; if (y < top) y = p.y + gap; }
+  box.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, x)) + 'px';
+  box.style.top = Math.max(top, Math.min(window.innerHeight - h - 8, y)) + 'px';
+  return true;
+}
+function closeQuick() {
+  quickUnit = null;
+  $('quickMenu')?.remove();
+}
+// Inhalt neu zeichnen (auch nach jedem Kauf über refresh)
+function drawQuick() {
+  const box = $('quickMenu');
+  if (!box) return;
+  const u = unitById(S, quickUnit);
+  if (!u || !humanTurn() || u.owner !== S.current || $('hud').classList.contains('hidden')) { closeQuick(); return; }
+  const res = S.players[u.owner].res;
+  const st = statsOf(S, u), max = boostMax(S);
+  const tile = (icn, name, info, cost, onclick, cls = '') => el('button', { class: 'qtile ' + cls, disabled: !onclick || (cost && !canAfford(res, cost)), onclick },
+    el('span', { class: 'qname' }, `${icn} ${name}`), info ? el('span', { class: 'qinfo' }, info) : null, cost ? costEl(cost, res) : null);
+  const buy = (a) => () => quickAct(a, false);
+  const parts = [el('button', { class: 'quick-x', 'aria-label': 'Schließen', onclick: closeQuick }, '✕'),
+    el('div', { class: 'tip-title' }, `⬆ ${u.kind ? TOWER_KINDS[u.kind].name : uName(u)}`),
+    el('div', { class: 'qstats' }, unitStatsText(u))];
+  // Neuer Rang: Spezialisierung wählen (kostenlos)
+  const perks = perkOptions(u);
+  if (perks.length) parts.push(el('div', { class: 'qhead' }, 'Spezialisierung wählen'), el('div', { class: 'qgrid' }, ...perks.map((k) => tile(PERKS[k].icon, PERKS[k].name, PERKS[k].desc, null, buy({ type: 'perk', unitId: u.id, perk: k })))));
+  // Sammelknöpfe: alle Werte bzw. alle Fähigkeiten auf einmal
+  const all = boostAllCost(S, u);
+  const open = skillsFor(u.type).filter((k) => !hasSkill(u, k));
+  const allSkills = {};
+  for (const [k, v] of Object.entries(skillCost(u.type))) allSkills[k] = v * open.length;
+  const learnAll = () => { for (let o = skillOptions(unitById(S, u.id)); o.length; o = skillOptions(unitById(S, u.id))) if (!quickAct({ type: 'skill', unitId: u.id, skill: o[0] }, false)) return; };
+  if (all) parts.push(tile('⏫', 'Alle Werte voll', null, all, buy({ type: 'boostAll', unitId: u.id }), 'qall'));
+  if (open.length > 1) parts.push(tile('✨', 'Alle Fähigkeiten', null, allSkills, learnAll, 'qall'));
+  parts.push(el('div', { class: 'qgrid' }, ...BOOST_STATS.filter(([k]) => boostStats(u).includes(k)).map(([k, name, icn]) => {
+    const lvl = u.boost?.[k] || 0, dots = '●'.repeat(lvl) + '○'.repeat(max - lvl);
+    if (lvl >= max) return tile(icn, name, `${dots} ✓`, null, null, 'done');
+    const then = statsOf(S, { ...u, boost: { ...(u.boost || {}), [k]: lvl + 1 } })[k], pc = k === 'def' ? ' %' : '';
+    return tile(icn, name, `${dots} ${st[k]} → ${then}${pc}`, boostCost(u.type, lvl), buy({ type: 'boost', unitId: u.id, stat: k }));
+  })));
+  const skills = skillsFor(u.type);
+  if (skills.length) {
+    parts.push(el('div', { class: 'qhead' }, 'Fähigkeiten'), el('div', { class: 'qgrid' }, ...skills.map((k) => (hasSkill(u, k) ? tile(SKILLS[k].icon, SKILLS[k].name, '✓', null, null, 'done')
+      : skillOptions(u).includes(k) ? tile(SKILLS[k].icon, SKILLS[k].name, null, skillCost(u.type), buy({ type: 'skill', unitId: u.id, skill: k }))
+        : tile(SKILLS[k].icon, SKILLS[k].name, `🔒 nach ${SKILLS[SKILLS[k].req].name}`, null, null)))));
+  }
+  // Turm: Bauart einmalig ab Stufe 2
+  if (u.type === 'tower' && !u.kind && (u.level || 1) >= 2) {
+    parts.push(el('div', { class: 'qhead' }, 'Bauart (einmalig)'), el('div', { class: 'qgrid' }, ...TOWER_KIND_ORDER.map((k) => tile(TOWER_KINDS[k].icon, TOWER_KINDS[k].name, null, TOWER_KINDS[k].cost, buy({ type: 'towerKind', unitId: u.id, kind: k })))));
+  }
+  parts.push(el('button', { class: 'qmore', onclick: () => { closeQuick(); openBoost(u); } }, 'ⓘ Erklärungen anzeigen'));
+  const top = box.scrollTop;
+  box.replaceChildren(...parts);
+  box.scrollTop = top;
+}
+// Tipp daneben schließt das Menü nur und löst auf der Karte nichts aus
+document.addEventListener('pointerdown', (e) => {
+  const box = $('quickMenu');
+  quickClosed = !!box && e.target === canvas;
+  if (box && !box.contains(e.target)) closeQuick();
+}, true);
+canvas.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  if (e.pointerType === 'touch' || !S || $('hud').classList.contains('hidden')) return;
+  const u = unitAtScreen(e.clientX, e.clientY);
+  if (u) openQuick(u);
+});
 
 attachInput(canvas, R, onTap, onHold, onHover);
 // Verlässt die Maus das Info-Fenster nicht zur Karte hin, verschwindet die Hover-Info
@@ -2687,7 +2779,7 @@ function renderHelp() {
     <p>Im Forschungsfenster gibt es neben Militär, Wirtschaft und Verteidigung die Reiter <b>Nahkämpfer</b>, <b>Fernkämpfer</b>, <b>Zauberer</b>, <b>Katapulte</b> und <b>Titanen</b>. Dort wählst du eine Einheit und entwickelst sie in 5 Stufen weiter – das gilt sofort für alle Einheiten dieses Typs, auch für die schon aufgestellten. Auf Stufe 3 entscheidest du dich für eine von zwei Richtungen (z. B. Ritter → Chevalier mit extralanger Lanze oder Schwerer Ritter; Tribok → explosive Geschosse oder Riesenkugeln). So spezialisierst du dein Heer auf wenige starke Einheiten.</p>
     <p>Jede Stufe sieht man: goldene Steine am Sockel zählen die Stufen, neue Ausrüstung (Helm, Lanze, größerer Schild, zweites Schwert, Brandpfeile, Sprengbomben …), ab Stufe 4 schwarze Rüstung und auf Stufe 5 eine goldene Aura.</p>
     <h3>Einzel-Verbesserungen ⬆</h3>
-    <p>Wähle eine eigene Einheit und tippe „⬆ Verbessern“: Diese Verbesserungen gelten nur für genau diese eine Einheit – verbesserte Einheiten erkennst du an schimmernden Sternen über dem Kopf: 1 Stern = verbessert, 2 Sterne = Angriff, Verteidigung, Leben oder Durchschlag auf Stufe 3, 3 violette Sterne = alles voll freigeschaltet. <b>Angriff</b> (+${BOOST_ADD.atk.slice(1, 4).join(' / +')}), <b>Verteidigung</b> (+5 / +10 / +15 %), <b>Leben</b> (+${BOOST_ADD.hp.slice(1, 4).join(' / +')}) und <b>Durchschlag</b> (10 / 20 / 30) haben je 3 Stufen; in der Burgverteidigung sogar 5 Stufen; jede Stufe kostet etwa ${BOOST_COST.slice(0, 3).map((p) => Math.round(p / 6)).join(' / ')} % des Kaufpreises der Einheit (aufgerundet). Dazu kommen <b>Fähigkeiten</b> (je etwa ${Math.round(SKILL_COST / 6)} % des Kaufpreises):<br>
+    <p>Wähle eine eigene Einheit und tippe „⬆ Verbessern“ – oder schneller: <b>halte die Einheit kurz gedrückt</b> (PC: Rechtsklick), dann öffnet sich direkt daneben ein kleines Menü mit allen Verbesserungen. Diese Verbesserungen gelten nur für genau diese eine Einheit – verbesserte Einheiten erkennst du an schimmernden Sternen über dem Kopf: 1 Stern = verbessert, 2 Sterne = Angriff, Verteidigung, Leben oder Durchschlag auf Stufe 3, 3 violette Sterne = alles voll freigeschaltet. <b>Angriff</b> (+${BOOST_ADD.atk.slice(1, 4).join(' / +')}), <b>Verteidigung</b> (+5 / +10 / +15 %), <b>Leben</b> (+${BOOST_ADD.hp.slice(1, 4).join(' / +')}) und <b>Durchschlag</b> (10 / 20 / 30) haben je 3 Stufen; in der Burgverteidigung sogar 5 Stufen; jede Stufe kostet etwa ${BOOST_COST.slice(0, 3).map((p) => Math.round(p / 6)).join(' / ')} % des Kaufpreises der Einheit (aufgerundet). Dazu kommen <b>Fähigkeiten</b> (je etwa ${Math.round(SKILL_COST / 6)} % des Kaufpreises):<br>
     Nahkämpfer: 💚 Selbstheilung (10 % des Lebens pro Runde).<br>
     Fernkämpfer (Schütze, Basilisk): 🏹 Weitschuss (+1 Reichweite), 🎯 Fernschuss (+2), 🔥 Brandpfeile (Nachbarn des Ziels bekommen 25 % des Schadens), 💚 Selbstheilung.<br>
     Zauberer: ❄️ Vereisen (ein Gegner bis 3 Felder weit setzt eine Runde aus, Titanen sind immun), ✨ Flächenheilung (beim Heilen bekommen die eigenen Nachbarn des Ziels 25 % ihres Lebens zurück), 💣 Bergsprengung (ein Gebirge bis 3 Felder weit wird zu begehbarem Lehm).<br>
