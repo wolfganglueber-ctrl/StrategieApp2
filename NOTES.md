@@ -177,6 +177,7 @@ Startwerte und Kampfformel (Commit e094f32, 16.10.) stammen aus dem Vorbild *The
   7. Wenn Wolfgang selbst testet: „keine Screenshots nötig“.
 
 # Offene Aufgaben
+- **Rückmeldung abwarten (1.35–1.40):** Ist die Axt des Schwarzen Ritters auf Wolfgangs Handy jetzt zu sehen (iPhone oder Android? Frage noch offen)? Burgverteidigung mit Stadtertrag und Ertrags-Karte (1.36/1.37) ausgewogen? Nahrung bei Städten am Wasser seit 1.40 zu knapp?
 - **An Neustart erinnern (Wolfgangs Wunsch):** bei langem Chatverlauf `/fertig` + neue Sitzung mit `/start` vorschlagen (spart Nutzungslimit; lange Sitzungen werden pro Schritt teurer).
 - Völker Schritt 2 (Rest): Magier-Besonderheiten (Runenmeister-Aura +Angriff, Hexenmeister stärkere Heilung) fehlen noch. Figuren sind fertig (1.07); Kampf-Animationen: Feuerspucker zeigen Feuer, Irrlichtwerfer Zauberkugeln; Axtwerfer werfen noch einen Pfeil, Besenhexe/Wyvern nutzen die Greifen-Effekte. Burgverteidigung: Verbesserungen sind seit 1.07 viel billiger – Balance prüfen.
 - **Am Ende der Entwicklung erinnern (Wolfgang hat darum gebeten):** LICENSE „Alle Rechte vorbehalten“ anlegen, kurze Datenschutzerklärung/Impressum-Hinweis ins Spiel, Markenrecherche „KnightyKnight“ (Looney Tunes „Knighty Knight Bugs“), Repo ggf. privat, eigenes Hosting statt Artefakt für kommerzielle Nutzung. Emojis in Menüs (Darstellung = Geräteschrift von Apple/Google) für Werbematerial ggf. durch eigene Symbole ersetzen.
@@ -205,7 +206,7 @@ Vergleichsbild heute: `scratchpad/staedte.mjs` rendert Stufe 1–5 (Dorf, mit Ma
 
 **In einem Satz:** Städte-Plan Schritt 2 (wachsende Burg der Hauptstadt, Holzburg → Königsburg) mit Bildern im Chat vorschlagen.
 
-Stand 1.29 (Städte nach Stufen, Mauer ohne Türme; Bedienung: Einheitenknöpfe verrutschen nicht, Türme/Wälle nacheinander setzen; Siedlungen selbst gründen: Kreis mit Abstand 5 zu eigenen Städten, eine je Runde, ältere Gebiete bleiben, steigende Kosten). Wolfgang probiert den Modus aus und gibt Rückmeldung. Danach Tierbeine nach dem Wolf-Vorbild auf Pferd, Greif und Raptor übertragen oder Spielthemen (Magier-Besonderheiten, Burgverteidigung Schritt 2).
+Stand 1.40: Wolfgang hat in dieser Sitzung noch nicht gewählt, womit es weitergeht (Vorschlag: Hauptstadt-Burg). Älter – Stand 1.29 (Städte nach Stufen, Mauer ohne Türme; Bedienung: Einheitenknöpfe verrutschen nicht, Türme/Wälle nacheinander setzen; Siedlungen selbst gründen: Kreis mit Abstand 5 zu eigenen Städten, eine je Runde, ältere Gebiete bleiben, steigende Kosten). Wolfgang probiert den Modus aus und gibt Rückmeldung. Danach Tierbeine nach dem Wolf-Vorbild auf Pferd, Greif und Raptor übertragen oder Spielthemen (Magier-Besonderheiten, Burgverteidigung Schritt 2).
 
 Ab 1.22: Tierbeine immer nach dem Wolf-Vorbild (Vorderbein gerade, Hinterbein mit Sprunggelenk nach hinten, Pfote nach vorn, keine Trennlinien an Übergängen). Als Nächstes Wolfgang fragen: Beinform auf Pferd, Greif, Raptor usw. übertragen oder Spielthemen (Magier-Besonderheiten, Burgverteidigung Schritt 2). Große Einzelvorschau: `scratchpad/nah.mjs` (Wikinger) / `nahk.mjs` (Königreich).
 
