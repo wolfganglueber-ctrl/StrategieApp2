@@ -368,6 +368,26 @@ const t0 = Date.now();
   check(buildingName('vikings', 'nest') === 'Wolfsbau' && buildingDesc('vikings', 'nest').startsWith('Fenriswolf möglich') && buildingName('kingdom', 'nest') === 'Basiliskennest', 'Gebäude je Volk');
   check(upText('witches', 'w3a').name === 'Zwei Sicheln' && upText('kingdom', 'w3a').name === 'Beidhändig', 'Entwicklung je Volk');
 }
+// 1.46: Höchstzahl nur noch beim Drachen
+{
+  const s = createGame({ seed: 78, cols: 16, rows: 21, biome: 'plains', players: [{ ai: 3 }, { ai: 3 }] });
+  const ci = s.cities.findIndex((c) => c.owner === 0), c = s.cities[ci];
+  s.current = 0;
+  s.players[0].res = { food: 99999, wood: 99999, ore: 99999, mana: 999 };
+  c.level = 5;
+  c.buildings = [...(c.buildings || []), 'sanctum', 'nest', 'lair', 'dragonlair'];
+  const buy = (type, n) => {
+    let ok = 0;
+    for (let k = 0; k < n; k++) {
+      if (applyAction(s, { type: 'recruit', idx: c.idx, unitType: type })) ok++;
+      const u = s.units[s.units.length - 1];
+      if (u.type === type) u.idx = -100 - s.units.length; // Feld wieder frei machen
+    }
+    return ok;
+  };
+  const got = [buy('mage', 4), buy('basilisk', 4), buy('troll', 7), buy('dragon', 2)];
+  check(got.join() === '4,4,7,1' && canRecruit(s, 0, ci, 'dragon') === 'unique', `Höchstzahl nur beim Drachen (${got})`);
+}
 // Alle Werte auf Maximum
 {
   const s = createGame({ seed: 77, cols: 16, rows: 21, biome: 'plains', players: [{ ai: 3 }, { ai: 3 }] });

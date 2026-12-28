@@ -767,9 +767,9 @@ export function tradeRate(state, pid) {
   return hasTech(state, pid, 'guild') ? TRADE_RATE_GUILD : TRADE_RATE;
 }
 
-// Trolle und Riesentrolle zählen zusammen für die Höchstzahl
+// Einheiten mit Höchstzahl pro Reich (perRealm): seit 1.46 nur noch der Drache
 function realmCount(state, pid, type) {
-  return state.units.filter((u) => u.owner === pid && (u.type === type || (type === 'troll' && u.type === 'giant'))).length;
+  return state.units.filter((u) => u.owner === pid && u.type === type).length;
 }
 
 export function canRecruit(state, pid, ci, type) {
@@ -779,7 +779,6 @@ export function canRecruit(state, pid, ci, type) {
   if (T.tech && !hasTech(state, pid, T.tech)) return 'tech';
   if (T.needs && !hasBuilding(c, T.needs)) return 'needs';
   if (T.perRealm && realmCount(state, pid, type) >= T.perRealm) return 'unique';
-  if (T.healer && state.units.filter((u) => u.owner === pid && u.type === type).length >= cityCount(state, pid)) return 'limit';
   if (!canAfford(state.players[pid].res, unitCost(state, pid, type))) return 'cost';
   if (!spawnSpots(state, ci).length) return 'space';
   return null;

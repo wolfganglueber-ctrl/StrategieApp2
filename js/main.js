@@ -1988,8 +1988,7 @@ const RECRUIT_BLOCK = {
   needs: (T, pid) => `braucht ${bName(pid, T.needs)}`,
   tech: (T) => `braucht ${TECHS[T.tech].name}`,
   cap: () => 'Versorgung voll',
-  limit: () => 'höchstens einer pro Stadt',
-  unique: (T) => T.perRealm > 1 ? `höchstens ${T.perRealm} pro Reich` : 'nur einer pro Reich',
+  unique: () => 'nur einer pro Reich',
   space: () => 'kein freies Feld',
   cost: () => null,
 };
@@ -2083,7 +2082,7 @@ function renderCityPanel(panel, ci, occ) {
       const T = UNITS[k];
       const why = canRecruit(S, p.id, ci, k);
       const label = why && RECRUIT_BLOCK[why] ? RECRUIT_BLOCK[why](T, p.id) : null;
-      if (why === 'cap' || why === 'space' || why === 'limit' || why === 'unique') note = label;
+      if (why === 'cap' || why === 'space' || why === 'unique') note = label;
       const preview = { type: k, owner: p.id, hp: 1 };
       grid.append(el('button', {
         class: 'recruit', disabled: !!why, onclick: () => doRecruit(c.idx, k),
@@ -2832,13 +2831,13 @@ function renderHelp() {
     <p>Einheiten steigen durch <b>Siege</b> auf – überall auf der Karte, ganz ohne Stadt oder Kaserne: Je 5 besiegte Gegner bringen eine Stufe (Zauberer zählen stattdessen ihre Heilungen), höchstens 3 Stufen: ${RANK_NAMES.slice(1).join(' → ')}. Jede Stufe gibt +2 Leben, +1 Angriff und +5 % Verteidigung, Reiter, Ritter und Greifenreiter ab Veteran +1 Bewegung, alle Helden +1 Bewegung.
     Bei jeder Stufe wählst du eine <b>Spezialisierung</b>. Einheiten, die gerade eine wählen dürfen, schimmern golden, blinken auf und tragen ein ⬆; gewählte Spezialisierungen erscheinen als kleines Abzeichen neben der Figur: ${Object.values(PERKS).map((p) => `${p.icon} ${p.name} (${p.desc})`).join(', ')}.</p>
     <h3>Zauberer 🔮</h3>
-    <p>Eigene Einheiten neben einem Zauberer (blaues Schild-Symbol) bekommen +15 % Verteidigung, Flächenschaden halbiert. Statt anzugreifen heilt der Zauberer eine eigene Einheit bis 3 Felder entfernt (grün markiert antippen). Höchstens ein Zauberer pro Stadt.</p>
+    <p>Eigene Einheiten neben einem Zauberer (blaues Schild-Symbol) bekommen +15 % Verteidigung, Flächenschaden halbiert. Statt anzugreifen heilt der Zauberer eine eigene Einheit bis 3 Felder entfernt (grün markiert antippen).</p>
     <h3>Katapult</h3>
     <p>Katapulte sind Belagerungswaffen (Wucht): Türme und Wälle haben dagegen keine Verteidigung, und Stadt- und Burgboni zählen nur halb. Sie treffen auch alle Gegner neben dem Ziel mit halbem Schaden – stelle deine Truppen nicht zu dicht. Gegenmittel: Reiter und Ritter, denn Katapulte haben keine Verteidigung und können nach einer Bewegung nicht schießen.</p>
     <h3>Schwarzer Troll</h3>
-    <p>Ein Titan für das späte Spiel: viel Leben und harte Schläge, kann ebenfalls Ränge sammeln. Er kostet viel und braucht eine Trollhöhle (Stadt ab Stufe 3). Höchstens 5 pro Reich.</p>
+    <p>Ein Titan für das späte Spiel: viel Leben und harte Schläge, kann ebenfalls Ränge sammeln. Er kostet viel und braucht eine Trollhöhle (Stadt ab Stufe 3).</p>
     <h3>🗿 Riesentroll</h3>
-    <p>Stehen 5 eigene Trolle beisammen (die anderen 4 höchstens ${FUSE.dist} Felder vom gewählten Troll entfernt), verschmelzen sie für ${MANA.fuse} Mana zu einem Riesentroll: Wähle einen Troll und tippe „🗿 Riesentroll“. Er hat das Leben aller fünf zusammen (bis ${UNITS.giant.hp}), Angriff ${UNITS.giant.atk} und zieht ${UNITS.giant.move} Felder (1 weniger als ein Troll). Sein Rundumschlag trifft bei jedem Angriff alle Gegner auf den 6 Nachbarfeldern gleichzeitig – jeder davon darf zurückschlagen. Er behält den höchsten Rang der fünf, Einzel-Verbesserungen gehen verloren. Er zählt als ein Troll für die Höchstzahl.</p>
+    <p>Stehen 5 eigene Trolle beisammen (die anderen 4 höchstens ${FUSE.dist} Felder vom gewählten Troll entfernt), verschmelzen sie für ${MANA.fuse} Mana zu einem Riesentroll: Wähle einen Troll und tippe „🗿 Riesentroll“. Er hat das Leben aller fünf zusammen (bis ${UNITS.giant.hp}), Angriff ${UNITS.giant.atk} und zieht ${UNITS.giant.move} Felder (1 weniger als ein Troll). Sein Rundumschlag trifft bei jedem Angriff alle Gegner auf den 6 Nachbarfeldern gleichzeitig – jeder davon darf zurückschlagen. Er behält den höchsten Rang der fünf, Einzel-Verbesserungen gehen verloren.</p>
     <h3>Einheiten-Entwicklung ⬆</h3>
     <p>Im Forschungsfenster gibt es neben Militär, Wirtschaft und Verteidigung die Reiter <b>Nahkämpfer</b>, <b>Fernkämpfer</b>, <b>Zauberer</b>, <b>Katapulte</b> und <b>Titanen</b>. Dort wählst du eine Einheit und entwickelst sie in 5 Stufen weiter – das gilt sofort für alle Einheiten dieses Typs, auch für die schon aufgestellten. Auf Stufe 3 entscheidest du dich für eine von zwei Richtungen (z. B. Ritter → Chevalier mit extralanger Lanze oder Schwerer Ritter; Tribok → explosive Geschosse oder Riesenkugeln). So spezialisierst du dein Heer auf wenige starke Einheiten.</p>
     <p>Jede Stufe sieht man: goldene Steine am Sockel zählen die Stufen, neue Ausrüstung (Helm, Lanze, größerer Schild, zweites Schwert, Brandpfeile, Sprengbomben …), ab Stufe 4 schwarze Rüstung und auf Stufe 5 eine goldene Aura.</p>
@@ -2853,9 +2852,9 @@ function renderHelp() {
     <h3>Tribok</h3>
     <p>Die schwerste Wurfmaschine: trifft aus bis zu 5 Feldern präzise ein einzelnes Feld mit vollem Schaden (kein Flächenschaden, kein Abschlag gegen Truppen), kann aber nicht auf direkte Nachbarn schießen und nicht nach einer Bewegung. Braucht eine Werkstatt und die Forschung <b>Gegengewicht</b> (nach Ballistik), ohne Mengenbegrenzung, Unterhalt 1 Nahrung + 1 Holz. Ideal, um Burgverteidiger aus sicherer Entfernung zu treffen.</p>
     <h3>Basilisk 🦎</h3>
-    <p>Eine Riesenechse mit tödlichem Blick: Sie greift aus 2 Feldern an, und wer getroffen wird und überlebt, <b>versteinert</b> – er setzt seinen nächsten Zug aus und schlägt bis dahin nicht zurück (grau dargestellt). Troll, Drache, Türme und Wälle sind immun. Ideal, um einen starken Gegner festzuhalten, während deine Armee angreift. Braucht ein Basiliskennest (Stadt ab Stufe 2), höchstens 2 pro Reich.</p>
+    <p>Eine Riesenechse mit tödlichem Blick: Sie greift aus 2 Feldern an, und wer getroffen wird und überlebt, <b>versteinert</b> – er setzt seinen nächsten Zug aus und schlägt bis dahin nicht zurück (grau dargestellt). Troll, Drache, Türme und Wälle sind immun. Ideal, um einen starken Gegner festzuhalten, während deine Armee angreift. Braucht ein Basiliskennest (Stadt ab Stufe 2).</p>
     <h3>Drache 🐉</h3>
-    <p>Der mächtigste Titan: Er fliegt über Berge, Seen und eigene Einheiten hinweg (nicht über Gegner, und er landet nur auf freien Feldern), und sein Feueratem trifft auch die Gegner auf den 2 Feldern hinter dem Ziel (75 % und 50 %). Er ist ein Endgegner und kostet je 300 Nahrung, Holz und Erz – bei jeder Stufe wählst du aus drei Spezialisierungen. Schwachstelle: Schützen und Türme treffen ihn um 60 % härter. Er braucht eine Drachenhöhle (in jeder Stadt baubar, aber nur eine im Reich – ein kleiner Drache auf dem Stadtturm zeigt, wo sie steht), und es gibt nur einen Drachen pro Reich.</p>
+    <p>Der mächtigste Titan: Er fliegt über Berge, Seen und eigene Einheiten hinweg (nicht über Gegner, und er landet nur auf freien Feldern), und sein Feueratem trifft auch die Gegner auf den 2 Feldern hinter dem Ziel (75 % und 50 %). Er ist ein Endgegner und kostet je 300 Nahrung, Holz und Erz – bei jeder Stufe wählst du aus drei Spezialisierungen. Schwachstelle: Schützen und Türme treffen ihn um 60 % härter. Er braucht eine Drachenhöhle (in jeder Stadt baubar, aber nur eine im Reich – ein kleiner Drache auf dem Stadtturm zeigt, wo sie steht), und es gibt nur einen Drachen pro Reich – er ist die einzige Einheit mit Höchstzahl.</p>
     <h3>Feuersturm 🔥</h3>
     <p>Der Drache hat einen Großangriff: Wähle ihn, tippe „🔥 Feuersturm“ und dann ein markiertes Feld für die Flugrichtung. Er überfliegt 4 Felder in einer Linie samt den Nachbarfeldern links und rechts (3/4/3 = 10 Felder) und brennt alles nieder: Jeder Gegner dort bekommt ${Math.round(STORM.dmg * 100)} % eines normalen Drachenangriffs, ohne Gegenschlag. Danach kehrt er auf sein Feld zurück. Die Felder brennen bis zu deinem nächsten Zug weiter – wer dort seinen Zug beginnt, verliert ${STORM.burnBase} + ${Math.round(STORM.burnPct * 100)} % seines Lebens. Der Feuersturm verbraucht den ganzen Zug (der Drache darf vorher nicht ziehen) und geht nur alle ${STORM.cooldown} Runden.</p>
     <h3>Geräusche 🔊</h3>
