@@ -378,6 +378,8 @@ const t0 = Date.now();
   check(!applyAction(s, { type: 'boostAll', unitId: u.id }), 'Alle Werte: nichts mehr zu verbessern');
   // 1.41: Einheiten verbessern kostet die Hälfte, Türme unverändert; Angriff und Leben stärker
   check(JSON.stringify(boostCost('knight', 0)) === JSON.stringify({ food: 2, wood: 1, ore: 2 }) && JSON.stringify(boostCost('tower', 0)) === JSON.stringify({ wood: 4, ore: 4 }), 'Kosten der Einzel-Verbesserung');
+  // 1.45: Tribok nur halb so viel Holz (vorher 5 + 6 + 8 je Wert)
+  check([0, 1, 2].reduce((n, l) => n + boostCost('trebuchet', l).wood, 0) === 9 && boostCost('trebuchet', 0).ore === 4, 'Tribok: halbes Holz beim Verbessern');
   check(BOOST_ADD.atk[3] === 5 && BOOST_ADD.hp[3] === 15 && BOOST_ADD.def[3] === 15, 'Zuschläge der Einzel-Verbesserung');
 }
 // KI: bis Stufe 3 keine Einzel-Verbesserungen, Stufe 5/6 gibt ihre Rohstoffe dafür aus

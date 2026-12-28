@@ -478,12 +478,15 @@ body.compact #modalBox .tech-card .binfo span { font-size: 11.5px; }
 
 /* Schnellmenü neben der Einheit (lange drücken / Rechtsklick) */
 .quick {
-  position: fixed; z-index: 31; width: 252px; max-height: calc(100vh - 90px); overflow-y: auto; touch-action: pan-y;
-  background: rgba(10, 20, 36, 0.97); border: 1px solid rgba(252, 211, 77, 0.55); border-radius: 14px; padding: 9px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+  position: fixed; z-index: 31; width: 226px; max-height: calc(100vh - 90px); overflow-y: auto; touch-action: pan-y;
+  background: rgba(10, 20, 36, 0.97); border: 1px solid rgba(252, 211, 77, 0.55); border-radius: 14px; padding: 6px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
 }
-.quick .tip-title { margin: 2px 36px 1px 2px; }
-.quick-x { position: absolute; top: 5px; right: 5px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.08); }
-.qstats { color: var(--muted); font-size: 12px; margin: 0 2px 7px; }
+.qtop { display: flex; align-items: center; gap: 4px; margin-bottom: 5px; }
+.qtop b { flex: 1; min-width: 0; font-size: 12.5px; line-height: 1.1; overflow-wrap: anywhere; hyphens: auto; }
+.qtop canvas.fig { flex: none; }
+.qround { flex: none; width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.08); }
+.qround:disabled { opacity: 0.35; }
+.qnext { border-color: #fcd34d; color: #fcd34d; }
 .qhead { font-size: 12px; font-weight: 700; color: #fde68a; margin: 7px 2px 4px; }
 .qgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
 .qtile {
@@ -497,5 +500,10 @@ body.compact #modalBox .tech-card .binfo span { font-size: 11.5px; }
 .qinfo { font-size: 11px; color: var(--muted); line-height: 1.15; }
 .quick .cost { font-size: 11.5px; gap: 4px; flex-wrap: wrap; justify-content: center; }
 .quick .cost .ico { width: 14px; height: 14px; }
-.qall { width: 100%; margin-bottom: 5px; flex-direction: row; justify-content: space-between; min-height: 38px; padding: 4px 9px; background: linear-gradient(180deg, #fbbf24, #f59e0b); color: #1c1203; border-color: #fcd34d; }
-.qmore { width: 100%; margin-top: 3px; min-height: 32px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 12px; }
+.qgrid.one { grid-template-columns: 1fr; }
+.qall { min-height: 46px; background: linear-gradient(180deg, #fbbf24, #f59e0b); color: #1c1203; border-color: #fcd34d; }
+.qall.done { background: rgba(255, 255, 255, 0.09); color: inherit; }
+.qrow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 4px; }
+.qmini { min-height: 36px; padding: 2px 0; gap: 0; border-radius: 8px; }
+.qmini .qicon { font-size: 15px; line-height: 1.15; }
+.qmini .qinfo { font-size: 10px; letter-spacing: 0; }

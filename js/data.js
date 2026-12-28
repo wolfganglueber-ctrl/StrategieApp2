@@ -499,6 +499,8 @@ function pctCost(type, pct) {
   // 1.07: ein Drittel der früheren Kosten, aufgerundet; 1.41: Einheiten nur noch ein Sechstel, Türme unverändert
   const div = type === 'tower' ? 3 : 6;
   for (const [k, v] of Object.entries(type === 'tower' ? TOWER_BOOST_BASE : UNITS[type].cost)) c[k] = Math.ceil(Math.ceil((v * pct) / 100) / div);
+  // 1.45: Tribok braucht zum Verbessern nur halb so viel Holz
+  if (type === 'trebuchet') c.wood = Math.round((UNITS[type].cost.wood * pct) / 100 / div / 2);
   return c;
 }
 // Kosten der nächsten Stufe (lvl = 0..2) bzw. einer Fähigkeit
