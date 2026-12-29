@@ -37,6 +37,7 @@ class SoundEngine {
     this.classic = true; // alte, erzeugte Klänge (Standard)
     this.buffers = new Map();
     this.turn = {};
+    this.endUntil = 0;
     this.last = {};
   }
 
@@ -176,7 +177,7 @@ class SoundEngine {
     g.gain.value = fx.gain * v;
     src.connect(g).connect(this.out(this.fx, fx.fix ? pan * 0.3 : pan));
     src.start(t);
-    if (name === 'turnend') this.endGain = g;
+    if (name === 'turnend') this.endUntil = t + buf.duration;
     return true;
   }
 
@@ -466,8 +467,8 @@ class SoundEngine {
     const pan = opts.pan || 0;
     const v = opts.vol ?? 1;
     const d = this.fx;
-    // Rundenbeginn löst den Ausklang des Rundenendes ab
-    if (name === 'turnstart' && this.endGain) { this.endGain.gain.setTargetAtTime(0, t, 0.15); this.endGain = null; }
+    // Läuft das Horn von „Zug beenden“ noch (Gegner schnell fertig), entfällt der Klang zum Rundenbeginn
+    if (name === 'turnstart' && t < this.endUntil) return;
     if (this.playSample(name, t, pan, v)) return;
     name = CLASSIC_FX[name] || name;
     switch (name) {
