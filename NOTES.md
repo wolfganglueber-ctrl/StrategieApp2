@@ -219,6 +219,12 @@ Startwerte und Kampfformel (Commit e094f32, 16.10.) stammen aus dem Vorbild *The
 - Angebot offen: Schwingenfeld (Drache blockiert ein zweites Feld) und freie Schüsse von Schützen/Türmen beim Feuersturm.
 - Ideen von früher: Marschbefehl (automatisches Ziehen über mehrere Runden); Balancing Troll (in Städten mit Mauer sehr zäh) und KI-Heilen (selten genutzt).
 
+- **IN ARBEIT: Modus „Bosskampf“ (Wolfgangs Entscheidungen 29.12.):** eigener Knopf unter „Burgverteidigung“, nur Mensch gegen Boss, Leben Leicht 800 / Normal 1500 / Schwer 2500 (Startwerte). Sieg: Boss tot, Niederlage: Hauptstadt zerstört.
+  - Verhalten: bleibt in der Höhle, bis er angegriffen wird oder Runde 20 beginnt, dann zieht er langsam los und zerstört Städte.
+  - Nachschub: 2 Portalsteine nahe der Höhle; mit eigener Einheit besetzt springen je Runde 2 Einheiten aus der Hauptstadt dorthin; fällt die Einheit, ist das Portal zu.
+  - Heilung: nur nach einer ganzen Runde ohne Angriff 5 %, nie zurück in die vorige Phase.
+  - Phasen mit angekündigten roten Feldern (eine Runde vorher): 1 Erdbeben (Umkreis 2), 2 unter ⅔ Feuerwalze (Reihe), 3 unter ⅓ Ruf (Diener) und Wut. Lebensleiste oben, am Ende Statistik Schaden/Verluste je Einheitentyp.
+  - Aussehen: Urdrache (erst Bild zeigen, dann einbauen). Umsetzung über `modeHooks` wie defense.js.
 - **Brainstorming Schutzgott und Bosse (29.12., NOCH NICHT umsetzen, Wolfgang entscheidet erst):**
   - Schutzgott (Anführer, steht nicht auf der Karte, kämpft nicht): Knopf mit Porträt; eigene Währung „Gunst“ (je Runde, durch Siege, Eroberungen, Tempel); 1 Wunder je Runde; steigt auf (Stufe 1–10, je Stufe 1 aus 2 wählen); drei Wege Segen (eigene stärken), Fluch (Gegner schwächen), Schöpfung (Wirtschaft/Gelände); großes Wunder ab Stufe 10. Wirkung nur in der Nähe eigener Einheiten/Städte. KI bekommt auch einen Gott.
   - Bosse: Angriffe werden eine Runde vorher als rote Felder angekündigt; 3 Phasen, Schaden endet je Runde an der Phasengrenze; Schwachstelle/Diener; Belohnung Relikt. Varianten: Weltboss am Ende jeder Kampagnenwelt, neutraler Wächter im Freien Spiel (Schalter), erwachender Weltboss, Bosse der Burgverteidigung.
