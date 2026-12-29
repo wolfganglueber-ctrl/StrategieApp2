@@ -496,6 +496,22 @@ for (const biome of Object.keys(BIOMES)) {
   check(s.cities.every((a) => s.cities.every((b) => a === b || lg.dist(a.idx, b.idx) >= 5)), `Gigantisch ${biome}: Abstand der Städte`);
 }
 
+// 1.49: Stufe 5/6 kauft für eine bedrohte leere Stadt zuerst einen Verteidiger
+for (const ai of [5, 6]) {
+  const s = createGame({ seed: 91, cols: 16, rows: 21, biome: 'plains', players: [{ ai }, { human: true }] });
+  const lg = getGeo(s.cols, s.rows), c = s.cities.find((x) => x.owner === 0);
+  s.current = 0;
+  s.players[0].res = { food: 60, wood: 60, ore: 60, mana: 0 };
+  s.turn = 9; // nach der Schonfrist
+  // genug Truppen weit weg, damit sie sonst die Stadt ausbauen würde
+  const foe = s.units.find((u) => u.owner === 1), away = s.cities.find((x) => x.owner === 1).idx;
+  s.units = [foe];
+  for (const j of lg.within(away, 2).filter((j) => j !== foe.idx && !['mountain', 'water'].includes(s.terrain[j])).slice(0, 4)) Object.assign(spawnUnit(s, 'warrior', 0, j, true), { moved: true, attacked: true, acted: true });
+  foe.idx = lg.within(c.idx, 4).find((j) => lg.dist(j, c.idx) === 4 && !['mountain', 'water'].includes(s.terrain[j]));
+  const a = planAction(s, mulberry32(3));
+  check(a.type === 'recruit' && a.idx === c.idx, `Stufe ${ai}: bedrohte leere Stadt bekommt zuerst einen Verteidiger (${JSON.stringify(a)})`);
+}
+
 let games = 0;
 for (const size of Object.keys(MAP_SIZES)) {
   for (const players of [2, 3, 4]) {

@@ -17,7 +17,8 @@ import { bfsDistances } from './mapgen.js';
 // Kampf – mistake, idle, noise (Fehler, Leerlauf, Rauschen), risk/lossW (Vorsicht), aggr, commit (Entschlossenheit gegen Stadtverteidiger)
 // Ausbau – upgrade (Gebäude/Stadtausbau), cityMax (höchste Stadtstufe), tech/maxTech (Forschung)
 // Einheiten – units (erlaubte Typen), unitUp (Einheiten-Entwicklung), boost (Einzel-Verbesserungen, auch Türme), armyCap (Armeegröße),
-// focus (ab Stufe 4: erst Truppen entwickeln und verbessern, dann nachkaufen), spend (Stufe 5/6: übrige Rohstoffe vollständig ausgeben)
+// focus (ab Stufe 4: erst Truppen entwickeln und verbessern, dann nachkaufen), spend (Stufe 5/6: übrige Rohstoffe vollständig ausgeben),
+// defend (Stufe 5/6: bedrohte Städte früh besetzen), reserve (Rücklage beim Ausgeben, sonst SPEND_RESERVE)
 const U1 = ['warrior', 'archer', 'rider', 'defender'];
 const U2 = [...U1, 'knight', 'catapult'];
 const U3 = [...U2, 'griffin', 'mage', 'trebuchet'];
@@ -27,8 +28,8 @@ export const AI_PARAMS = {
   2: { noise: 3.5, mistake: 0.3, risk: 0.3, lossW: 0.6, smart: false, upgrade: 0.25, cityMax: 2, guard: 0.3, idle: 0.25, calm: 25, expand: 0.55, tech: 0.3, maxTech: 3, armyCap: 0.6, aggr: 0.5, commit: 0.7, maxCities: 4, units: U2, unitUp: 0.1, boost: 0 },
   3: { noise: 2, mistake: 0.15, risk: 0.6, lossW: 0.9, smart: true, upgrade: 0.45, guard: 0.8, idle: 0.1, calm: 10, expand: 0.8, tech: 0.55, maxTech: 7, armyCap: 0.9, aggr: 1, commit: 1, maxCities: 7, units: U3, unitUp: 0.3, boost: 0 },
   4: { noise: 0.8, mistake: 0.03, risk: 0.85, lossW: 1, smart: true, upgrade: 0.75, guard: 0.95, idle: 0.03, calm: 5, expand: 1.05, tech: 0.8, maxTech: 12, armyCap: 1, aggr: 1.3, commit: 1.2, maxCities: 10, units: U4, unitUp: 0.6, boost: 0.25, focus: 0.4, saveTech: true },
-  5: { noise: 0.4, mistake: 0.02, risk: 0.95, lossW: 1, smart: true, upgrade: 0.9, guard: 1, idle: 0, calm: 2, expand: 1.2, tech: 0.9, armyCap: 1, aggr: 1.6, commit: 1.4, unitUp: 0.7, boost: 0.5, focus: 1, spend: true, saveTech: true },
-  6: { noise: 0.4, mistake: 0, risk: 0.95, lossW: 1, smart: true, upgrade: 1, guard: 1, idle: 0, calm: 0, expand: 1.3, tech: 0.95, armyCap: 1, aggr: 1.8, commit: 1.5, unitUp: 0.8, boost: 0.8, focus: 1, spend: true, saveTech: true },
+  5: { noise: 0.4, mistake: 0.02, risk: 0.95, lossW: 1, smart: true, upgrade: 0.9, guard: 1, idle: 0, calm: 2, expand: 1.2, tech: 0.9, armyCap: 1, aggr: 1.6, commit: 1.4, unitUp: 0.7, boost: 0.5, focus: 1, spend: true, saveTech: true, defend: 1 },
+  6: { noise: 0.4, mistake: 0, risk: 0.95, lossW: 1, smart: true, upgrade: 1, guard: 1, idle: 0, calm: 0, expand: 1.3, tech: 0.95, armyCap: 1, aggr: 1.8, commit: 1.5, unitUp: 0.8, boost: 0.8, focus: 1, spend: true, saveTech: true, defend: 1, reserve: 60 },
 };
 
 const memory = { key: '', done: new Set() };
@@ -108,6 +109,20 @@ function buildContext(state, pid, P) {
     cityDanger.set(c.idx, d);
   }
 
+  // Alarm (Stufe 5/6): Gegner, die eine eigene Stadt in etwa zwei Zügen erreichen – so früh muss ein Verteidiger hinein
+  const cityAlarm = new Map();
+  if (P.defend) {
+    for (const c of ownCities) {
+      let d = 0;
+      for (const e of enemies) {
+        if (e.type === 'tower' || e.type === 'barrier') continue;
+        const dd = geo.dist(e.idx, c.idx);
+        if (dd <= Math.max(3, Math.min(6, st(e).move * 2))) d += st(e).atk / Math.max(1, dd - 1);
+      }
+      if (d > 0) cityAlarm.set(c.idx, d);
+    }
+  }
+
   const armyValue = (list) => list.reduce((s, u) => s + unitValue(u, st(u).hp), 0);
   // Aggressivität: wer überlegen ist oder wenn das Spiel sich zieht, greift entschlossener an
   const myArmy = armyValue(mine);
@@ -124,7 +139,7 @@ function buildContext(state, pid, P) {
   const alive = new Set(state.units);
   const splashThreat = enemies.some((e) => UNITS[e.type].splash);
   const enemySet = new Set(enemies);
-  return { enemySet, splashThreat, geo, occ, enemies, mine, distCity, distEnemy, threat, cityDanger, ownCities, targetCities, armyValue, myArmy, enemyArmy, aggr, territory, st, alive };
+  return { cityAlarm, enemySet, splashThreat, geo, occ, enemies, mine, distCity, distEnemy, threat, cityDanger, ownCities, targetCities, armyValue, myArmy, enemyArmy, aggr, territory, st, alive };
 }
 
 function expectedDamage(state, ctx, u, idx, hp) {
@@ -157,7 +172,10 @@ function positionScore(state, ctx, P, u, idx, hp, pid) {
   }
   if (c && c.owner === pid) {
     const danger = ctx.cityDanger.get(idx) || 0;
-    if (danger > 0) s += P.guard * Math.min(6, danger * 0.5) * (u.type === 'defender' ? 1.5 : 1);
+    const alarm = ctx.cityAlarm.get(idx) || 0;
+    // Bei Alarm bleibt eine Einheit in der Stadt bzw. die nächste rückt ein
+    if (alarm > 0) s += P.defend * (4 + Math.min(6, alarm) + c.level + (c.capital ? 3 : 0));
+    else if (danger > 0) s += P.guard * Math.min(6, danger * 0.5) * (u.type === 'defender' ? 1.5 : 1);
     else if (P.smart) s -= 1.2; // nicht unnötig Rekrutierung blockieren
   }
   if (P.risk > 0) {
@@ -453,6 +471,14 @@ function economyAction(state, ctx, P, pid, rng) {
     maxEnemyArmy = Math.max(maxEnemyArmy, ctx.armyValue(ctx.enemies.filter((e) => e.owner === p.id)));
   }
   const totalDanger = [...ctx.cityDanger.values()].reduce((a, b) => a + b, 0);
+  // Alarm: jede bedrohte leere Stadt bekommt zuerst einen Verteidiger, die am stärksten bedrohte zuerst
+  if (P.defend) {
+    const empty = ctx.ownCities.filter((c) => ctx.cityAlarm.has(c.idx) && !ctx.occ[c.idx]).sort((a, b) => ctx.cityAlarm.get(b.idx) - ctx.cityAlarm.get(a.idx));
+    for (const c of empty) {
+      const type = ['defender', 'blackknight', 'knight', 'warrior', 'archer'].find((k) => (!P.units || P.units.includes(k)) && !canRecruit(state, pid, cityIdxOf(state, c), k));
+      if (type) return { type: 'recruit', idx: c.idx, unitType: type };
+    }
+  }
   // Spieler haben kein Einheitenlimit; die KI hält sich an ein weiches Maß (Versorgung der Städte), bei Gefahr etwas mehr
   const incNow = incomeOf(state, pid, ctx.territory);
   // Keine weiteren Einheiten, wenn die Nahrung schon jetzt kaum für den Unterhalt reicht (außer bei Gefahr)
@@ -681,7 +707,7 @@ export function planAction(state, rng = Math.random) {
     if (e) return e;
     // Stufe 5/6: nichts horten – was über eine kleine Rücklage hinausgeht, stärkt Truppen und Türme
     const res = state.players[pid].res;
-    if (P.spend && res.food + res.wood + res.ore > SPEND_RESERVE) {
+    if (P.spend && res.food + res.wood + res.ore > (P.reserve ?? SPEND_RESERVE)) {
       // sind alle verbessert, wird auch über das Armeemaß hinaus nachgekauft
       const s = strengthenAction(state, ctx, pid, rng, true) || recruitAction(state, ctx, P, pid, rng);
       if (s) return s;
