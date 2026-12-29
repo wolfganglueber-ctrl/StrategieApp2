@@ -1331,6 +1331,7 @@ async function onEndTurn() {
   clearSel();
   busy = true;
   turnCam = { ...R.cam }; // nach den Gegnerzügen geht die Karte wieder hierher zurück
+  sound.play('turnend');
   const ev = applyAction(S, { type: 'end', volley: settings.towerAuto !== false });
   refresh();
   let volley = false;
@@ -1524,7 +1525,7 @@ applyPanelSize();
 window.addEventListener('resize', applyPanelSize);
 
 function applySoundSettings() {
-  sound.setOptions({ sfx: settings.sound, ambience: settings.ambience });
+  sound.setOptions({ sfx: settings.sound, ambience: settings.ambience, classic: settings.soundStyle === 'classic' });
 }
 // Audio darf erst nach einer Berührung starten
 const unlockAudio = () => { sound.unlock(); applySoundSettings(); updateAmbience(); };
@@ -1598,7 +1599,7 @@ async function playEvent(ev, f, isAI, pan = true) {
     case 'upgrade':
       if (!ev.tower) R.invalidate(true, ev.idx);
       R.ring(ev.idx, '#fde047', 600 * f);
-      if (f > 0) sound.play(ev.tower ? 'hammer' : 'fanfare', { pan: panOf(ev.idx), vol: isAI ? 0.5 : 1 });
+      if (f > 0) sound.play(ev.tower ? 'hammer' : ev.level >= 5 ? 'cityup3' : ev.level >= 3 ? 'cityup2' : 'cityup1', { pan: panOf(ev.idx), vol: isAI ? 0.5 : 1 });
       R.floatText(ev.idx, ev.tower ? `Turm Stufe ${ev.level}` : CITY_NAMES[ev.level], '#fde047', 1000 * f);
       await pause(isAI ? 300 : 150);
       break;
@@ -1625,7 +1626,7 @@ async function playEvent(ev, f, isAI, pan = true) {
       if (f > 0) {
         if (isAI === true) await sleep(R.ensureVisible(ev.idx, 220 * f));
         R.ring(ev.idx, col.main, 700 * f);
-        sound.play('horn', { pan: panOf(ev.idx), vol: mine || (ev.from >= 0 && S.players[ev.from].human) ? 1 : 0.5 });
+        sound.play('capture', { pan: panOf(ev.idx), vol: mine || (ev.from >= 0 && S.players[ev.from].human) ? 1 : 0.5 });
         R.floatText(ev.idx, ev.pid >= 0 ? 'Erobert!' : 'Geplündert!', col.light, 1100 * f);
       }
       const c = cityOn(S, ev.idx);
@@ -2611,6 +2612,8 @@ function openSettings(onClose) {
     seg([[1, 'Normal'], [0.5, 'Schnell'], [0, 'Sofort']], settings.speed, (v) => { settings.speed = v; store.saveSettings(settings); }),
     el('label', {}, 'Geräusche (Kampf, Bewegung, Ereignisse)'),
     seg([[true, 'An'], [false, 'Aus']], settings.sound, (v) => { settings.sound = v; store.saveSettings(settings); applySoundSettings(); }),
+    el('label', {}, 'Klangstil (Kampf, Runde, Bauen)'),
+    seg([['real', 'Echte Aufnahmen'], ['classic', 'Klassisch']], settings.soundStyle, (v) => { settings.soundStyle = v; store.saveSettings(settings); applySoundSettings(); sound.play('clash'); }),
     el('label', {}, 'Umgebung (Meer, Wind, Wald, Stadt)'),
     seg([[0, 'Aus'], [0.3, 'Leise'], [0.6, 'Normal'], [1, 'Laut']], settings.ambience, (v) => { settings.ambience = v; store.saveSettings(settings); applySoundSettings(); }),
     el('label', {}, 'Größe der Menüs unten (Stadt, Einheit)'),

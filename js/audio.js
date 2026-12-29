@@ -1,6 +1,31 @@
-// Klänge: alles wird per Web Audio im Browser erzeugt – keine Sounddateien, daher offline, winzig
-// und auch im Einzeldatei-Build enthalten. Umgebung (Meer, Bach, Wind, Wald, Stadt) passt sich
+// Klänge: Kampf, Runde, Bauen und Eroberung aus echten Aufnahmen (samples.js), alles andere wird per Web Audio
+// im Browser erzeugt. Die alten erzeugten Kampf- und Rundenklänge bleiben erhalten (Einstellung „Klangstil“ → Klassisch). Umgebung (Meer, Bach, Wind, Wald, Stadt) passt sich
 // dem sichtbaren Kartenausschnitt an, Effekte begleiten Bewegung, Kampf und Ereignisse.
+
+import { SAMPLES } from './samples.js';
+
+// Effekt → Aufnahmen (mehrere = Varianten im Wechsel). gain: Lautstärke, fix: Tonhöhe nicht variieren (Musik)
+export const SAMPLE_FX = {
+  clash: { files: ['clash1', 'clash2', 'clash3', 'clash4'], gain: 0.42 },
+  hit: { files: ['hit1', 'hit2'], gain: 0.45 },
+  smash: { files: ['smash'], gain: 0.5 },
+  fall: { files: ['fall1', 'fall2'], gain: 0.4 },
+  bow: { files: ['bow1', 'bow2'], gain: 0.42 },
+  thunk: { files: ['thunk1', 'thunk2'], gain: 0.42 },
+  catapult: { files: ['catapult'], gain: 0.45 },
+  boom: { files: ['boom1', 'boom2'], gain: 0.5 },
+  roar: { files: ['roar'], gain: 0.42 },
+  breath: { files: ['breath'], gain: 0.42 },
+  hammer: { files: ['hammer'], gain: 0.42 },
+  turnstart: { files: ['turnstart'], gain: 0.42, fix: true },
+  turnend: { files: ['turnend'], gain: 0.42, fix: true },
+  cityup1: { files: ['ausbau1'], gain: 0.42, fix: true },
+  cityup2: { files: ['ausbau2'], gain: 0.42, fix: true },
+  cityup3: { files: ['ausbau3'], gain: 0.42, fix: true },
+  capture: { files: ['erobert'], gain: 0.45, fix: true },
+};
+// Klassischer Ersatz für Effekte, die es früher nicht einzeln gab
+const CLASSIC_FX = { cityup1: 'fanfare', cityup2: 'fanfare', cityup3: 'fanfare', capture: 'horn' };
 
 class SoundEngine {
   constructor() {
@@ -9,6 +34,10 @@ class SoundEngine {
     this.ambLevel = 0.6;
     this.mix = { ocean: 0, brook: 0, wind: 0.2, forest: 0, city: 0 };
     this.next = {};
+    this.classic = false; // true: alte, erzeugte Klänge
+    this.buffers = new Map();
+    this.turn = {};
+    this.last = {};
   }
 
   // Muss nach einer Nutzeraktion aufgerufen werden (Browser-Regel für Audio)
@@ -26,7 +55,8 @@ class SoundEngine {
     if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {});
   }
 
-  setOptions({ sfx, ambience }) {
+  setOptions({ sfx, ambience, classic }) {
+    if (classic != null) this.classic = classic;
     if (sfx != null) this.sfxOn = sfx;
     if (ambience != null) this.ambLevel = ambience;
     if (this.ctx) this.amb.gain.setTargetAtTime(this.ambLevel * 0.55, this.ctx.currentTime, 0.4);
@@ -116,6 +146,40 @@ class SoundEngine {
 
     this.forest = this.layer(); // nur Ereignisse (Vögel)
     this.timer = setInterval(() => this.tick(), 200);
+    this.loadSamples();
+  }
+
+  // Aufnahmen nacheinander entpacken; bis dahin springen die klassischen Klänge ein
+  async loadSamples() {
+    for (const [name, b64] of Object.entries(SAMPLES)) {
+      try {
+        const bytes = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
+        this.buffers.set(name, await this.ctx.decodeAudioData(bytes.buffer));
+      } catch { /* dieser Klang bleibt klassisch */ }
+    }
+  }
+
+  // Spielt eine Aufnahme; false, wenn es keine gibt (dann klassischer Klang)
+  playSample(name, t, pan, v) {
+    const fx = SAMPLE_FX[name];
+    if (!fx || this.classic) return false;
+    const i = (this.turn[name] ?? Math.floor(Math.random() * fx.files.length)) % fx.files.length;
+    const buf = this.buffers.get(fx.files[i]);
+    if (!buf) return false;
+    // Gleicher Klang fast gleichzeitig (viele KI-Züge): nur einmal spielen
+    if (Math.abs(t - (this.last[name] ?? -1)) < 0.05) return true;
+    this.last[name] = t;
+    this.turn[name] = i + 1;
+    const c = this.ctx, src = c.createBufferSource(), g = c.createGain();
+    src.buffer = buf;
+    if (!fx.fix) src.playbackRate.value = 0.94 + Math.random() * 0.12;
+    g.gain.value = fx.gain * v;
+    src.connect(g).connect(this.out(this.fx, fx.fix ? pan * 0.3 : pan));
+    src.start(t);
+    // Rundenbeginn löst den Ausklang des Rundenendes ab
+    if (name === 'turnend') this.endGain = g;
+    else if (name === 'turnstart' && this.endGain) { this.endGain.gain.setTargetAtTime(0, t, 0.12); this.endGain = null; }
+    return true;
   }
 
   layer() {
@@ -404,6 +468,8 @@ class SoundEngine {
     const pan = opts.pan || 0;
     const v = opts.vol ?? 1;
     const d = this.fx;
+    if (this.playSample(name, t, pan, v)) return;
+    name = CLASSIC_FX[name] || name;
     switch (name) {
       case 'select':
         this.tone(d, t, { f: 1250, f2: 1500, dur: 0.04, vol: 0.08 * v, pan, verb: 0 });

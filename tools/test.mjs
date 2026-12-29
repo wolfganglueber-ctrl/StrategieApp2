@@ -2,6 +2,8 @@
 import { createGame, applyAction, cloneState, computeCombat, healAmount, statsOf, spawnUnit, canRecruit, splashDamage, getBombTargets, migrateState, stormArea, canTerraform, incomeOf, realmYield, cityTiles, cityYield, unitCost, unitName, startTurn, endTurn, computeTerritory, canAttack } from '../js/game.js';
 import { getGeo } from '../js/hex.js';
 import { planAction } from '../js/ai.js';
+import { SAMPLE_FX } from '../js/audio.js';
+import { SAMPLES } from '../js/samples.js';
 import { getLevels } from '../js/levels.js';
 import { generateMap } from '../js/mapgen.js';
 import { MAP_SIZES, BIOMES, UNITS, buildingYield, START_BONUS, citySlots, FACTION_ORDER, buildingName, buildingDesc, upText, boostCost, BOOST_ADD } from '../js/data.js';
@@ -510,6 +512,13 @@ for (const ai of [5, 6]) {
   foe.idx = lg.within(c.idx, 4).find((j) => lg.dist(j, c.idx) === 4 && !['mountain', 'water'].includes(s.terrain[j]));
   const a = planAction(s, mulberry32(3));
   check(a.type === 'recruit' && a.idx === c.idx, `Stufe ${ai}: bedrohte leere Stadt bekommt zuerst einen Verteidiger (${JSON.stringify(a)})`);
+}
+
+// 1.50: zu jedem Effekt mit Aufnahmen gibt es die Dateien, und jede Aufnahme wird benutzt
+{
+  const used = Object.values(SAMPLE_FX).flatMap((fx) => fx.files);
+  for (const f of used) check(SAMPLES[f]?.length > 1000, `Aufnahme ${f} fehlt`);
+  for (const f of Object.keys(SAMPLES)) check(used.includes(f), `Aufnahme ${f} wird nicht benutzt`);
 }
 
 let games = 0;

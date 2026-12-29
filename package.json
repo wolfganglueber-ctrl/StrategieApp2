@@ -1,6 +1,6 @@
 {
   "name": "knightyknight",
-  "version": "1.4.9",
+  "version": "1.5.0",
   "private": true,
   "description": "Rundenbasiertes Hex-Strategiespiel als Web-App (PWA)",
   "type": "module",
