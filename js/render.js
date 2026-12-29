@@ -6,7 +6,7 @@ import { computeTerritory, statsOf, inAura } from './game.js';
 import {
   hash, hexPath, mix, TILE, drawGrapes, drawPit, drawTileTop, drawTileSide, drawForest, drawHill, drawMountain, drawShore, drawCity, drawFigure, drawWallLink, FIG_BOX, drawCastle, drawCourt, CASTLE_BOX,
 } from './art.js';
-import { drawUrdrache, drawLair, drawPortal, BOSS_BOX } from './bossart.js';
+import { drawUrdrache, drawLair, BOSS_BOX } from './bossart.js';
 
 // Ältere Handy-Browser kennen ctx.roundRect nicht: einfacher Ersatz (Zahl oder Liste von Radien)
 if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
@@ -1649,15 +1649,14 @@ export class Renderer {
     }
   }
 
-  // Bosskampf: Höhle, Portalsteine und die angekündigten roten Felder
+  // Bosskampf: Höhle und die angekündigten roten Felder
   drawBossGround(ctx, now) {
     const b = this.state.boss;
     const at = (i, fn) => { const c = this.center(i); ctx.save(); ctx.translate(c.x, c.y); fn(); ctx.restore(); };
-    // Im Nebel sind Höhle und Portale erst zu sehen, wenn sie erkundet sind (rote Felder immer)
+    // Im Nebel ist die Höhle erst zu sehen, wenn sie erkundet ist (rote Felder immer)
     const ex = this.overlay.fog?.explored;
     if (!ex || ex[b.lair]) at(b.lair, () => drawLair(ctx, HEX / 40));
     if (b.warn) this.drawBossWarn(ctx, now, true);
-    for (const i of b.portals) if (!ex || ex[i]) at(i, () => drawPortal(ctx, HEX / 40, this.state.units.some((u) => u.idx === i && u.owner === 0), now));
   }
 
   // Burgverteidigung: Tor am Kartenrand, aus dem die Wellen kommen (rotes Glühen, Torbogen mit Fallgitter)

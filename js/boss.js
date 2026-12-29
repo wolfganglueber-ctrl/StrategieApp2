@@ -1,16 +1,15 @@
-// Spielmodus „Bosskampf“: ein Mensch gegen den Urdrachen. Er bleibt in seiner Höhle, bis er angegriffen wird oder Runde 20
+// Spielmodus „Bosskampf“: ein Mensch gegen den Urdrachen. Er bleibt in seiner Höhle, bis er angegriffen wird oder Runde 15
 // beginnt, dann zieht er langsam los und zerstört Städte. Flächenangriffe kündigt er eine Runde vorher mit roten Feldern an.
-// Sieg: Boss tot. Niederlage: Hauptstadt zerstört. Nachschub: zwei Portalsteine nahe der Höhle.
+// Sieg: Boss tot. Niederlage: Hauptstadt zerstört.
 import { UNITS, MAP_SIZES, TERRAIN } from './data.js';
 import {
-  createGame, bossHooks, spawnUnit, geoOf, buildOcc, statsOf, applyActionCore, computeCombat, defenseVs, hitDamage, snapshotUnit, getMoves, pathTo, canMove, updateExplored,
+  createGame, bossHooks, spawnUnit, geoOf, buildOcc, statsOf, applyActionCore, computeCombat, defenseVs, hitDamage, snapshotUnit, getMoves, pathTo,
 } from './game.js';
-import { bfsDistances } from './mapgen.js';
 
 export const BOSS = {
-  wakeTurn: 20, // spätestens dann zieht er los
+  wakeTurn: 15, // spätestens dann zieht er los
+  burn: 2, // Stadtstufen, die ein Angriff auf eine Stadt kostet
   heal: 0.05, // Anteil vom vollen Leben nach einer ganzen Runde ohne Kampf
-  jumps: 2, // Portalsprünge je Runde
   quake: { radius: 2, mult: 0.7 },
   fire: { len: 6, mult: 0.9 },
   rage: 1.35, // Angriff in Phase 3
@@ -39,78 +38,16 @@ export function createBossGame({ seed, diff = 1, faction, fog = false }) {
   state.units = state.units.filter((u) => u.owner === 0);
   state.players[1].res = { food: 0, wood: 0, ore: 0, mana: 0 };
   state.boss = {
-    diff, max: D.hp, last: D.hp, phase: 1, lair, portals: [], awake: false, hit: false, done: 0, warn: null, casts: 0, callTurn: 0,
-    jumped: { turn: 0, n: 0 }, total: 0, dealt: {}, lost: {},
+    diff, max: D.hp, last: D.hp, phase: 1, lair, awake: false, hit: false, done: 0, warn: null, casts: 0, callTurn: 0,
+    total: 0, dealt: {}, lost: {},
   };
   const u = spawnUnit(state, 'boss', 1, lair, true);
   state.boss.id = u.id;
-  state.boss.portals = findPortals(state, lair);
   return state;
 }
 
 export function bossUnit(state) {
   return state.units.find((u) => u.type === 'boss') || null;
-}
-
-// Zwei Portalsteine 5–6 Felder vor der Höhle (eher auf der Seite des Spielers), auf dem Landweg erreichbar und möglichst weit auseinander
-function findPortals(state, lair) {
-  const geo = geoOf(state);
-  const cap = state.cities.find((c) => c.capital && c.owner === 0).idx;
-  const dist = bfsDistances(geo, state.terrain, [cap]);
-  const far = geo.dist(cap, lair);
-  const free = (j) => TERRAIN[state.terrain[j]].pass && state.cityAt[j] < 0;
-  for (const [lo, hi] of [[5, 6], [4, 7], [3, 9]]) {
-    const list = [];
-    for (let i = 0; i < geo.n; i++) {
-      const d = geo.dist(i, lair);
-      if (d < lo || d > hi || !free(i) || dist[i] <= 0 || geo.dist(i, cap) > far + 1) continue;
-      if (geo.nb[i].filter(free).length < 4) continue;
-      list.push(i);
-    }
-    let best = null, bd = 3;
-    for (const a of list) for (const b of list) if (a < b && geo.dist(a, b) > bd) { bd = geo.dist(a, b); best = [a, b]; }
-    if (best) return best;
-  }
-  return [];
-}
-
-// ---------------------------------------------------------------- Portal
-const heldPortal = (state, i) => state.units.some((u) => u.idx === i && u.owner === 0);
-export function jumpsLeft(state) {
-  const j = state.boss.jumped;
-  return BOSS.jumps - (j.turn === state.turn ? j.n : 0);
-}
-// Landefeld neben dem Portalstein, möglichst außerhalb der roten Felder
-function portalSpot(state, i, occ = buildOcc(state)) {
-  const geo = geoOf(state);
-  const red = new Set(state.boss.warn?.area || []);
-  return geo.within(i, 2).filter((j) => !occ[j] && TERRAIN[state.terrain[j]].pass && state.cityAt[j] < 0 && !state.boss.portals.includes(j))
-    .sort((a, b) => red.has(a) - red.has(b) || geo.dist(a, i) - geo.dist(b, i) || a - b)[0] ?? null;
-}
-// Steht die Einheit bei der Hauptstadt (höchstens 2 Felder) und darf noch ziehen?
-export function atGate(state, u) {
-  const cap = state.cities.find((c) => c.capital && c.owner === 0);
-  return !!state.boss && !!u && u.owner === 0 && !!cap && canMove(u) && geoOf(state).dist(cap.idx, u.idx) <= 2;
-}
-// Portale, durch die diese Einheit jetzt springen kann (Nummern 0/1)
-export function openPortals(state, u) {
-  if (!atGate(state, u) || jumpsLeft(state) <= 0) return [];
-  const occ = buildOcc(state);
-  return state.boss.portals.map((_, k) => k).filter((k) => heldPortal(state, state.boss.portals[k]) && portalSpot(state, state.boss.portals[k], occ) != null);
-}
-export function portalsHeld(state) {
-  return state.boss.portals.filter((i) => heldPortal(state, i)).length;
-}
-function jump(state, a) {
-  const u = state.units.find((x) => x.id === a.unitId);
-  if (state.current !== 0 || !u || !openPortals(state, u).includes(a.portal)) return null;
-  const from = u.idx, b = state.boss;
-  u.idx = portalSpot(state, b.portals[a.portal]);
-  u.moved = u.walked = u.acted = true;
-  u.sentry = false;
-  b.jumped = { turn: state.turn, n: b.jumped.turn === state.turn ? b.jumped.n + 1 : 1 };
-  updateExplored(state);
-  return [{ k: 'portal', id: u.id, from, idx: u.idx }];
 }
 
 // ---------------------------------------------------------------- Zug des Bosses
@@ -173,14 +110,14 @@ function announce(state, u, foes, ev) {
   ev.push({ k: 'bossWarn', kind: pick.kind, idx: u.idx });
 }
 
-// Eine Stadt verliert jede Runde eine Stufe, solange er daneben steht; danach ist sie zerstört (Hauptstadt: Niederlage)
+// Eine Stadt verliert jede Runde zwei Stufen, solange er daneben steht; danach ist sie zerstört (Hauptstadt: Niederlage)
 const cityReach = (c) => (c.castle ? 2 : 1);
 function burnCity(state, u, ev) {
   const geo = geoOf(state);
   const c = state.cities.filter((x) => x.owner === 0 && geo.dist(x.idx, u.idx) <= cityReach(x)).sort((a, b) => !!b.capital - !!a.capital || a.level - b.level)[0];
   if (!c) return false;
-  const fallen = c.level <= 1;
-  if (!fallen) c.level--;
+  const fallen = c.level <= BOSS.burn;
+  if (!fallen) c.level -= BOSS.burn;
   else if (c.capital) state.over = { winner: 1, humanLost: true };
   else { c.owner = -1; c.buildings = []; }
   ev.push({ k: 'bossCity', idx: c.idx, level: c.level, fallen, capital: !!c.capital });
@@ -192,7 +129,7 @@ function stepTo(state, u, goal, reach, ev) {
   const moves = getMoves(state, u);
   let best = null, bs = Math.max(reach, geo.dist(u.idx, goal));
   for (const j of moves.keys()) {
-    if (state.cityAt[j] >= 0 || state.boss.portals.includes(j)) continue;
+    if (state.cityAt[j] >= 0) continue;
     const s = Math.max(reach, geo.dist(j, goal));
     if (s < bs) { bs = s; best = j; }
   }
@@ -243,7 +180,7 @@ function bossTurn(state) {
   if (b.phase === 3 && state.turn >= b.callTurn) {
     b.callTurn = state.turn + BOSS.callEvery;
     const occ = buildOcc(state);
-    const spots = geo.within(u.idx, 3).filter((j) => !occ[j] && TERRAIN[state.terrain[j]].pass && state.cityAt[j] < 0 && !b.portals.includes(j))
+    const spots = geo.within(u.idx, 3).filter((j) => !occ[j] && TERRAIN[state.terrain[j]].pass && state.cityAt[j] < 0)
       .sort((x, y) => geo.dist(x, u.idx) - geo.dist(y, u.idx));
     ev.push({ k: 'bossCall', idx: u.idx });
     for (const type of BOSS_DIFFS[b.diff].minions) {
@@ -263,7 +200,7 @@ bossHooks.mods = (state, u, st) => {
   st.atk = Math.round(BOSS_DIFFS[state.boss.diff].atk * (state.boss.phase === 3 ? BOSS.rage : 1));
 };
 
-bossHooks.action = (state, a) => (a.type === 'boss' ? bossTurn(state) : a.type === 'portal' ? jump(state, a) : null);
+bossHooks.action = (state, a) => (a.type === 'boss' ? bossTurn(state) : null);
 
 // Diener plündern Städte nur (werden neutral); die Hauptstadt kann nur der Boss selbst zerstören
 bossHooks.capture = (state, c, pid, ev) => {

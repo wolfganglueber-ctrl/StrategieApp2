@@ -11,7 +11,7 @@ import {
 } from './game.js';
 import { planAction } from './ai.js';
 import { createDefenseGame, DEFENSE, DEFENSE_DIFFS, wavesInfo } from './defense.js';
-import { createBossGame, BOSS, BOSS_DIFFS, BOSS_PHASES, bossUnit, openPortals, atGate, jumpsLeft, portalsHeld } from './boss.js';
+import { createBossGame, BOSS, BOSS_DIFFS, BOSS_PHASES, bossUnit } from './boss.js';
 import { getGeo } from './hex.js';
 import { generateMap } from './mapgen.js';
 import {
@@ -180,8 +180,7 @@ function openBossMenu() {
   const best = store.bossBest();
   openClosable(el('h2', {}, '🐲 Bosskampf'),
     el('p', {}, el('b', {}, 'Dein Volk')), defenseFactionRow('bossFaction', false, openBossMenu),
-    el('p', {}, `Besiege den Urdrachen, bevor er deine Hauptstadt zerstört. Er bleibt in seiner Höhle, bis du ihn angreifst oder Runde ${BOSS.wakeTurn} beginnt. Rote Felder zeigen eine Runde vorher, wo er zuschlägt: weiche aus!`),
-    el('p', {}, `🌀 Stelle eine Einheit auf einen der zwei Portalsteine nahe der Höhle: Dann springen je Runde ${BOSS.jumps} Einheiten aus deiner Hauptstadt dorthin.`),
+    el('p', {}, `Besiege den Urdrachen, bevor er deine Hauptstadt zerstört. Er bleibt in seiner Höhle, bis du ihn angreifst oder Runde ${BOSS.wakeTurn} beginnt. Danach zieht er los und reißt deinen Städten je Angriff ${BOSS.burn} Stufen ab. Rote Felder zeigen eine Runde vorher, wo er zuschlägt: weiche aus!`),
     ...BOSS_DIFFS.map((d, i) => el('button', { class: 'btn big' + (i === 1 ? ' primary' : ''), onclick: () => { closeModal(); startBoss(i); } },
       el('b', {}, d.name), el('small', { style: 'display:block' }, `${d.desc}${best[i] ? ` · Bestwert: Sieg in Runde ${best[i]}` : ''}`))));
 }
@@ -190,13 +189,11 @@ function openBossMenu() {
 function bossBar() {
   const b = S.boss, u = bossUnit(S), hp = u?.hp ?? 0;
   const pct = Math.max(0, (hp / b.max) * 100);
-  const held = portalsHeld(S);
-  const info = [!u ? '🏆 Besiegt' : b.warn ? `⚠️ ${b.warn.kind === 'fire' ? 'Feuerwalze' : 'Erdbeben'} kommt!` : b.awake ? '🔥 Wach' : `💤 In der Höhle bis Runde ${BOSS.wakeTurn}`,
-    held ? `🌀 ${held} offen (${jumpsLeft(S)}×)` : '🌀 zu'];
+  const info = !u ? '🏆 Besiegt' : b.warn ? `⚠️ ${b.warn.kind === 'fire' ? 'Feuerwalze' : 'Erdbeben'} kommt!` : b.awake ? '🔥 Wach' : `💤 In der Höhle bis Runde ${BOSS.wakeTurn}`;
   return el('div', { class: 'boss-bar', title: 'Zum Boss springen', onclick: () => { const x = bossUnit(S); if (!x) return; if (curVis && !curVis[x.idx]) toast('🌫️ Der Urdrache ist im Nebel.'); else R.ensureVisible(x.idx); } },
     el('div', { class: 'boss-top' }, el('b', {}, '🐲 Urdrache'), el('span', {}, `Phase ${b.phase}/3`), el('span', { class: 'boss-hp' }, `${hp} / ${b.max}`)),
     el('div', { class: 'boss-track' }, el('div', { class: 'boss-fill', style: `width:${pct}%` }), el('i', { style: 'left:33.33%' }), el('i', { style: 'left:66.66%' })),
-    el('div', { class: 'boss-info' + (b.warn ? ' warn' : '') }, info.join(' · ')));
+    el('div', { class: 'boss-info' + (b.warn ? ' warn' : '') }, info));
 }
 
 // Schaden am Boss und eigene Verluste je Einheitentyp (Endbildschirm)
@@ -1847,14 +1844,6 @@ async function playEvent(ev, f, isAI, pan = true) {
       showBanner(`⚔️ Welle ${ev.wave}${ev.wave % 10 ? '' : ' – Boss!'} · ${ev.count} Angreifer`, PLAYER_COLORS[1].main);
       await sleep(900 * Math.max(f, 0.6));
       break;
-    case 'portal':
-      sound.play('glide', { pan: panOf(ev.from) });
-      R.ring(ev.from, '#7dd3fc', 400 * f);
-      if (f > 0) await sleep(R.ensureVisible(ev.idx, 260 * f));
-      sound.play('sparkle', { pan: panOf(ev.idx) });
-      R.ring(ev.idx, '#7dd3fc', 600 * f);
-      await sleep(R.pop(ev.id, 320 * f));
-      break;
     case 'bossWake':
       await sleep(R.ensureVisible(ev.idx, 260 * f));
       sound.play('roar');
@@ -2110,7 +2099,6 @@ function cityTitle(c) {
 function tileInfo(i) {
   const c = cityOn(S, i);
   if (c) return `${cityTitle(c)} · Verteidigung +${terrainDefense(S, i)} %`;
-  if (S.boss?.portals.includes(i)) return '🌀 Portalstein: mit eigener Einheit besetzt springen Truppen aus der Hauptstadt hierher';
   if (S.grapes?.includes(i)) return '🍇 Traubenhain (Mana mit Kelterei)';
   if (S.pits?.includes(i)) return '⛏️ Erzgrube (Erz mit Mine)';
   const pl = S.plants?.find((x) => x.idx === i);
@@ -2455,12 +2443,6 @@ function renderPanelContent(panel) {
           title: `5 Trolle verschmelzen zum Riesentroll (die anderen 4 höchstens ${FUSE.dist} Felder entfernt, ${MANA.fuse} Mana). Der Riesentroll hat das Leben aller fünf und trifft mit dem Rundumschlag alle Gegner daneben.`,
           onclick: () => act({ type: 'fuse', unitId: u.id }),
         }, `🗿 Riesentroll (${Math.min(n + 1, FUSE.count)}/${FUSE.count}) · ${MANA.fuse}`, icon('mana')));
-      }
-      // Bosskampf: von der Hauptstadt durch ein besetztes Portal springen
-      if (S.boss && atGate(S, u)) {
-        const open = openPortals(S, u);
-        if (!open.length) actions.append(el('button', { class: 'btn small merge', disabled: true, title: 'Stelle eine Einheit auf einen Portalstein nahe der Höhle, dann öffnet sich das Portal' }, jumpsLeft(S) ? '🌀 Portal (kein Stein besetzt)' : '🌀 Portal (nächste Runde wieder)'));
-        for (const k of open) actions.append(el('button', { class: 'btn small merge', title: 'Springt sofort neben den Portalstein und darf danach noch angreifen', onclick: () => act({ type: 'portal', unitId: u.id, portal: k }) }, `🌀 Portal${open.length > 1 ? ` ${k + 1}` : ''} (${jumpsLeft(S)} übrig)`));
       }
       if (u.type === 'dragon') {
         const w = stormWait(S, u);
@@ -2918,9 +2900,8 @@ function renderHelp() {
     <h3>🏰 Burgverteidigung</h3>
     <p>Eigener Spielmodus im Hauptmenü: Alle ${DEFENSE.every} Runden kommt eine Gegnerwelle aus 2–3 roten Toren am Kartenrand und will deine Burg. Hältst du ${DEFENSE.waves} Wellen durch, gewinnst du; fällt die Burg, ist die Partie vorbei. Auf Welle 10, 20 und 30 kommen Bosse. Du bekommst den Ertrag deiner Städte (mit Wirtschaftsgebäuden, Stadtausbau und Forschung wie im normalen Spiel) und für jeden besiegten Angreifer Beute (ein Drittel seines Preises). Nach jeder Welle wählst du eine von 3 Karten, die bis zum Ende der Partie gilt; eine davon erhöht immer den Ertrag eines Rohstoffs. Einzel-Verbesserungen gehen hier bis Stufe 5, Ränge kommen schneller, Unterhalt fällt weg und die Burg darf mehr Türme und Wälle tragen. Andere Städte plündern die Angreifer nur (sie werden neutral).</p>
     <h3>🐲 Bosskampf</h3>
-    <p>Du allein gegen den Urdrachen. Er bleibt in seiner Höhle am anderen Ende der Karte, bis du ihn angreifst oder Runde ${BOSS.wakeTurn} beginnt. Dann zieht er 2 Felder je Runde los und brennt deine Städte nieder: jede Runde eine Stadtstufe. Ist die Hauptstadt zerstört, hast du verloren; stirbt er, gewinnst du.</p>
+    <p>Du allein gegen den Urdrachen. Er bleibt in seiner Höhle am anderen Ende der Karte, bis du ihn angreifst oder Runde ${BOSS.wakeTurn} beginnt. Dann zieht er 2 Felder je Runde los und brennt deine Städte nieder: jeder Angriff kostet eine Stadt ${BOSS.burn} Stufen, Dörfer und Siedlungen bis Stufe ${BOSS.burn} sind sofort zerstört. Ist die Hauptstadt zerstört, hast du verloren; stirbt er, gewinnst du.</p>
     <p><b>Rote Felder</b> zeigen eine Runde vorher, wo er zuschlägt. Phase 1: Erdbeben (alles bis 2 Felder um ihn). Phase 2 (unter zwei Drittel Leben): dazu Feuerwalze, eine lange breite Reihe. Phase 3 (unter einem Drittel): er ruft alle ${BOSS.callEvery} Runden Diener und schlägt ein Drittel härter zu. Er heilt sich nur nach einer ganzen Runde ohne Kampf (5 %), nie zurück in die vorige Phase.</p>
-    <p><b>Portale:</b> Steht eine eigene Einheit auf einem der zwei Portalsteine, dürfen je Runde ${BOSS.jumps} Einheiten, die bei der Hauptstadt stehen, dorthin springen (Einheit wählen, Knopf „🌀 Portal“). Fällt die Einheit auf dem Stein, ist das Portal zu.</p>
     <h3>Rohstoffe</h3>
     <p>Jede Stadt besitzt das Gebiet um sich herum (farbig umrandet). Jedes Feld darin liefert dir jede Runde einen Rohstoff:
     <b>Wiese</b> → Nahrung, <b>Wald</b> → Holz, <b>Hügel</b> und <b>Gebirge</b> → Erz, <b>See</b> → nichts.

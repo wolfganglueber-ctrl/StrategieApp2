@@ -1477,7 +1477,6 @@ export function applyActionCore(state, a) {
     case 'card':
       return state.defense && modeHooks.card ? modeHooks.card(state, a) : null;
     case 'boss':
-    case 'portal':
       return state.boss && bossHooks.action ? bossHooks.action(state, a) : null;
     default:
       return null;

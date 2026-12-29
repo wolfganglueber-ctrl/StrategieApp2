@@ -9,7 +9,7 @@ import { generateMap } from '../js/mapgen.js';
 import { MAP_SIZES, BIOMES, UNITS, buildingYield, START_BONUS, citySlots, FACTION_ORDER, buildingName, buildingDesc, upText, boostCost, BOOST_ADD } from '../js/data.js';
 import { mulberry32 } from '../js/rng.js';
 import { createDefenseGame, waveUnits } from '../js/defense.js';
-import { createBossGame, bossUnit, openPortals, fireArea, BOSS } from '../js/boss.js';
+import { createBossGame, bossUnit, fireArea, BOSS } from '../js/boss.js';
 import { BOTS, BOT_ORDER } from './bots.mjs';
 
 let fails = 0;
@@ -526,14 +526,13 @@ for (const ai of [5, 6]) {
 // 1.53: im Klangstil „Klassisch“ sind nur die ausgesuchten Aufnahmen frei
 check(Object.keys(SAMPLE_FX).filter((k) => SAMPLE_FX[k].ok).join() === 'turnend,cityup', 'ausgesuchte Aufnahmen: nur Zug beenden und Stadtausbau');
 
-// Bosskampf: ganze Partien mit Bots ohne Regelfehler, dazu Karte, Portale, Heilung, Phasen, Sieg und Niederlage
+// Bosskampf: ganze Partien mit Bots ohne Regelfehler, dazu Karte, Heilung, Phasen, Sieg und Niederlage
 for (const diff of [0, 1, 2]) {
   const s = createBossGame({ seed: 4000 + diff * 77, diff, fog: diff === 1 });
   check(s.fog === (diff === 1) && (!s.fog || !s.explored[0][s.boss.lair]), `Bosskampf ${diff}: Nebel falsch`);
   const geo = getGeo(s.cols, s.rows);
   const cap = s.cities.find((c) => c.capital);
   check(s.cities.filter((c) => c.capital).length === 1 && geo.dist(cap.idx, s.boss.lair) >= 9, `Bosskampf ${diff}: Höhle zu nah an der Hauptstadt`);
-  check(s.boss.portals.length === 2, `Bosskampf ${diff}: ${s.boss.portals.length} Portale`);
   check(s.cities.every((c, i) => s.cityAt[c.idx] === i), `Bosskampf ${diff}: Städteverzeichnis falsch`);
   s.players[0].params = BOTS.casual.params;
   const rng = mulberry32(diff + 11);
@@ -551,22 +550,10 @@ for (const diff of [0, 1, 2]) {
   check(JSON.stringify(cloneState(s).boss) === JSON.stringify(s.boss), `Bosskampf ${diff}: Klonen`);
 }
 {
-  let two = 0;
-  for (let k = 0; k < 12; k++) if (createBossGame({ seed: 100 + k, diff: 1 }).boss.portals.length === 2) two++;
-  check(two === 12, `Bosskampf: nur ${two} von 12 Karten mit zwei Portalen`);
   const s = createBossGame({ seed: 5, diff: 1 });
   const geo = getGeo(s.cols, s.rows);
   const b = s.boss, boss = bossUnit(s);
-  const rider = s.units.find((u) => u.type === 'rider');
-  check(!openPortals(s, rider).length, 'Bosskampf: Portal ohne Besetzung offen');
-  const guard = s.units.find((u) => u.type === 'defender');
-  guard.idx = b.portals[0];
   const cap = s.cities.find((c) => c.capital).idx;
-  const spots = geo.within(cap, 2).filter((j) => !s.units.some((u) => u.idx === j));
-  const more = [1, 2].map((k) => spawnUnit(s, 'warrior', 0, spots[k], true));
-  check(!!applyAction(s, { type: 'portal', unitId: rider.id, portal: 0 }) && geo.dist(rider.idx, b.portals[0]) <= 2 && rider.moved, 'Bosskampf: Portalsprung geht nicht');
-  check(!!applyAction(s, { type: 'portal', unitId: more[0].id, portal: 0 }), 'Bosskampf: zweiter Sprung geht nicht');
-  check(!applyAction(s, { type: 'portal', unitId: more[1].id, portal: 0 }), `Bosskampf: mehr als ${BOSS.jumps} Sprünge je Runde`);
   // Heilung: nur ohne Kampf und nie über die Phasengrenze
   s.units = [boss];
   const round = () => { s.current = 1; s.turn++; return applyAction(s, { type: 'boss' }); };
@@ -599,14 +586,14 @@ for (const diff of [0, 1, 2]) {
   if (!s.units.includes(k)) s.units.push(k);
   applyAction(s, { type: 'attack', unitId: k.id, targetId: boss.id });
   check(s.over?.winner === 0, 'Bosskampf: kein Sieg nach dem Tod des Bosses');
-  // Niederlage: neben der Hauptstadt fällt jede Runde eine Stufe
+  // Niederlage: neben der Hauptstadt fallen je Angriff zwei Stufen
   const s2 = createBossGame({ seed: 6, diff: 0 });
   const b2 = bossUnit(s2), c2 = s2.cities.find((c) => c.capital), g2 = getGeo(s2.cols, s2.rows);
-  s2.units = [b2]; c2.level = 2; s2.boss.awake = true;
+  s2.units = [b2]; c2.level = 1 + BOSS.burn; s2.boss.awake = true;
   b2.idx = g2.within(c2.idx, 2).find((j) => g2.dist(j, c2.idx) === 2);
   s2.current = 1;
   applyAction(s2, { type: 'boss' });
-  check(c2.level === 1 && !s2.over, 'Bosskampf: Hauptstadt verliert keine Stufe');
+  check(c2.level === 1 && !s2.over, 'Bosskampf: Hauptstadt verliert keine zwei Stufen');
   s2.turn++;
   applyAction(s2, { type: 'boss' });
   check(s2.over?.winner === 1, 'Bosskampf: keine Niederlage trotz zerstörter Hauptstadt');
