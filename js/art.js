@@ -749,9 +749,9 @@ function turret(ctx, x, y, r, h, col, s, roof = true, rk = 2.6) {
 }
 
 // Dicke Stadtmauer als Ring mit Wehrgang; erst die hintere Hälfte (vor den Häusern), dann die vordere
-function cityWall(ctx, x, y, s, col, half, big) {
+function cityWall(ctx, x, y, s, col, half) {
   const cx = x, cy = y + 7 * s, rx = 38 * s, ry = 23.5 * s;
-  const wh = (big ? 14 : 12) * s, thick = 5 * s;
+  const wh = 12 * s, thick = 5 * s;
   const a0 = half === 'back' ? Math.PI : 0, a1 = half === 'back' ? Math.PI * 2 : Math.PI;
   const N = 18;
   const pt = (a, inset = 0) => [cx + Math.cos(a) * (rx - inset), cy + Math.sin(a) * (ry - inset * 0.62)];
@@ -884,70 +884,6 @@ function chapel(ctx, x, y, roof, s) {
   ctx.stroke();
 }
 
-// Burg: großer Bergfried mit Ecktürmchen, flankiert von Rundtürmen
-function fortress(ctx, x, y, s, col, walled) {
-  const roof = col.main;
-  // Ohne Stadtmauer flankieren zwei Rundtürme den Bergfried
-  if (!walled) {
-    turret(ctx, x - 18 * s, y - 1 * s, 4.5 * s, 22 * s, col, s);
-    turret(ctx, x + 19 * s, y + 1 * s, 4.5 * s, 20 * s, col, s);
-  }
-  // Bergfried
-  const kw = 20 * s, kh = 30 * s, kx = x + 1 * s, ky = y + 9 * s, dep = 7 * s;
-  shadowEllipse(ctx, kx + 6 * s, ky + 1.5 * s, kw * 0.8, 4 * s, 0.35);
-  ctx.fillStyle = shade('#b8ab93', -0.05);
-  ctx.beginPath();
-  ctx.moveTo(kx + kw / 2, ky);
-  ctx.lineTo(kx + kw / 2 + dep, ky - dep * 0.55);
-  ctx.lineTo(kx + kw / 2 + dep, ky - kh - dep * 0.55);
-  ctx.lineTo(kx + kw / 2, ky - kh);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = stone(ctx, kx - kw / 2, kx + kw / 2);
-  ctx.fillRect(kx - kw / 2, ky - kh, kw, kh);
-  ctx.strokeStyle = 'rgba(60,40,20,0.6)';
-  ctx.lineWidth = 0.9 * s;
-  ctx.strokeRect(kx - kw / 2, ky - kh, kw, kh);
-  ctx.strokeStyle = 'rgba(90,75,55,0.28)';
-  ctx.lineWidth = 0.6 * s;
-  for (let yy = ky - 4 * s; yy > ky - kh; yy -= 4 * s) {
-    ctx.beginPath();
-    ctx.moveTo(kx - kw / 2, yy);
-    ctx.lineTo(kx + kw / 2, yy);
-    ctx.stroke();
-  }
-  // Oberer Rand der Seitenwand + Zinnen
-  merlons(ctx, kx - kw / 2, kx + kw / 2, ky - kh, s, 4);
-  // Fenster und Tor
-  ctx.fillStyle = '#2b2118';
-  for (const [wx, wy] of [[-5, -22], [5, -22], [0, -15]]) {
-    ctx.beginPath();
-    ctx.arc(kx + wx * s, ky + wy * s, 1.4 * s, Math.PI, 0);
-    ctx.lineTo(kx + wx * s + 1.4 * s, ky + wy * s + 3 * s);
-    ctx.lineTo(kx + wx * s - 1.4 * s, ky + wy * s + 3 * s);
-    ctx.fill();
-  }
-  ctx.fillStyle = '#ffd96a';
-  ctx.fillRect(kx - 5.6 * s, ky - 21.5 * s, 1.2 * s, 1.5 * s);
-  ctx.fillStyle = '#4a3420';
-  ctx.beginPath();
-  ctx.arc(kx, ky - 5 * s, 3.5 * s, Math.PI, 0);
-  ctx.lineTo(kx + 3.5 * s, ky);
-  ctx.lineTo(kx - 3.5 * s, ky);
-  ctx.fill();
-  banner(ctx, kx - 7 * s, ky - kh + 3 * s, 4 * s, 11 * s, col, s);
-  banner(ctx, kx + 7 * s, ky - kh + 3 * s, 4 * s, 11 * s, col, s);
-  // Ecktürmchen
-  for (const ex of [-kw / 2, kw / 2]) {
-    turret(ctx, kx + ex, ky - kh + 6 * s, 2.8 * s, 9 * s, col, s);
-  }
-  // Große Fahne auf dem Bergfried
-  flag(ctx, kx + 2 * s, ky - kh - 3 * s, 18 * s, col, s, true);
-  // Häuser vor der Burg
-  house(ctx, x - 15 * s, y + 19 * s, 8 * s, 6 * s, roof, s);
-  house(ctx, x + 16 * s, y + 20 * s, 8 * s, 6 * s, roof, s);
-}
-
 // Kleiner Drache, der auf einem Turm sitzt (Füße bei x, y)
 function miniDragon(ctx, x, y, s, col) {
   ctx.save();
@@ -1010,11 +946,6 @@ function miniDragon(ctx, x, y, s, col) {
   ctx.fillRect(-2.5, -0.8, 1.4, 1.2);
   ctx.fillRect(1.5, -0.8, 1.4, 1.2);
   ctx.restore();
-}
-
-// Eine Stadt ist eine Burg, wenn sie voll ausgebaut ist (Bild-Stufe 5, alle Bauplätze belegt)
-export function isFortress(city) {
-  return city.level >= 5 && (city.buildings?.length || 0) >= 5;
 }
 
 // Bild der Stadt: Stufe 1–5 (Sterne = Stufe)
@@ -1699,11 +1630,10 @@ const CITY_LOOK = [0, 1, 2, 3, 4, 5];
 export function drawCity(ctx, city, x, y, H, col) {
   if (city.stars == null) city = { ...city, stars: city.level, level: CITY_LOOK[city.level] ?? city.level };
   const s = H / 40;
-  const big = isFortress(city);
   const walled = !!city.buildings?.includes('wall');
   let perch = null; // Sitzplatz für den kleinen Drachen (Drachenhöhle)
   // Neutrale Siedlungen behalten das alte Dorfbild (Wunsch von Wolfgang), Spielerstädte zeigen die Stufen-Stadt
-  const townLook = !big && !city.capital && city.owner >= 0;
+  const townLook = !city.capital && city.owner >= 0;
   // Pflaster
   const g = townLook ? null : ctx.createRadialGradient(x - 6 * s, y, 2, x, y + 4 * s, 26 * s);
   if (g) {
@@ -1711,18 +1641,15 @@ export function drawCity(ctx, city, x, y, H, col) {
     g.addColorStop(1, '#bfa77c');
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.ellipse(x, y + 6 * s, (big ? 30 : 27) * s, (big ? 18 : 17) * s, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, y + 6 * s, 27 * s, 17 * s, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = 'rgba(90,65,35,0.5)';
     ctx.lineWidth = 1.2;
     ctx.stroke();
   }
-  if (walled) cityWall(ctx, x, y, s, col, 'back', big);
+  if (walled) cityWall(ctx, x, y, s, col, 'back');
   const roof = col.main;
-  if (big) {
-    fortress(ctx, x, y, s, col, walled);
-    perch = [x - 5 * s, y - 24 * s];
-  } else if (city.capital) {
+  if (city.capital) {
     // Burg: Bergfried mit Türmen
     tower(ctx, x - 15 * s, y + 10 * s, 5.5 * s, 22 * s, roof, s);
     const kw = 22 * s, kh = 24 * s, kx = x - 4 * s, ky = y + 12 * s;
@@ -1780,7 +1707,7 @@ export function drawCity(ctx, city, x, y, H, col) {
       if (city.level >= 2) flag(ctx, x + (city.level >= 3 ? 4 : -10) * s, y + (city.level >= 3 ? -9 : -4) * s, 9 * s, col, s);
     }
   }
-  if (walled) cityWall(ctx, x, y, s, col, 'front', big);
+  if (walled) cityWall(ctx, x, y, s, col, 'front');
   if (city.buildings?.includes('dragonlair')) {
     // Ohne Turm: ein Drachenfels in der Stadt
     if (!perch) {
