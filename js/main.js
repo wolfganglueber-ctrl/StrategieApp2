@@ -11,6 +11,7 @@ import {
 } from './game.js';
 import { planAction } from './ai.js';
 import { createDefenseGame, DEFENSE, DEFENSE_DIFFS, wavesInfo } from './defense.js';
+import { createBossGame, BOSS, BOSS_DIFFS, BOSS_PHASES, bossUnit, openPortals, atGate, jumpsLeft, portalsHeld } from './boss.js';
 import { getGeo } from './hex.js';
 import { generateMap } from './mapgen.js';
 import {
@@ -148,11 +149,11 @@ function startDefense(diff) {
   toast('🏰 Halte die Burg! Alle 2 Runden kommt eine Welle aus den roten Toren.', 4000);
 }
 
-function defenseFactionRow(key, withRandom) {
+function defenseFactionRow(key, withRandom, reopen = openDefenseMenu) {
   const box = el('div', { class: 'seg' });
   const cur = settings[key] || (withRandom ? 'random' : FACTION_ORDER[0]);
   const opts = [...(withRandom ? [['random', '🎲 Zufall']] : []), ...FACTION_ORDER.map((k) => [k, `${FACTIONS[k].icon} ${FACTIONS[k].name}`])];
-  for (const [v, label] of opts) box.append(el('button', { class: cur === v ? 'active' : '', style: 'flex:1 1 auto', onclick: () => { settings[key] = v; store.saveSettings(settings); openDefenseMenu(); } }, label));
+  for (const [v, label] of opts) box.append(el('button', { class: cur === v ? 'active' : '', style: 'flex:1 1 auto', onclick: () => { settings[key] = v; store.saveSettings(settings); reopen(); } }, label));
   return box;
 }
 
@@ -166,10 +167,55 @@ function openDefenseMenu() {
       el('b', {}, d.name), el('small', { style: 'display:block' }, `${d.desc}${best[i] ? ` · Bestwert: Welle ${best[i]}` : ''}`))));
 }
 
+// Bosskampf: ein Mensch gegen den Urdrachen
+function startBoss(diff) {
+  const f = settings.bossFaction;
+  S = createBossGame({ seed: (Math.random() * 2 ** 31) >>> 0, diff, faction: FACTIONS[f] ? f : FACTION_ORDER[0] });
+  S.meta = { mode: 'boss', diff };
+  enterGame();
+  toast(`🐲 Der Urdrache schläft am anderen Ende der Karte. Spätestens in Runde ${BOSS.wakeTurn} zieht er los!`, 5000);
+}
+
+function openBossMenu() {
+  const best = store.bossBest();
+  openClosable(el('h2', {}, '🐲 Bosskampf'),
+    el('p', {}, el('b', {}, 'Dein Volk')), defenseFactionRow('bossFaction', false, openBossMenu),
+    el('p', {}, `Besiege den Urdrachen, bevor er deine Hauptstadt zerstört. Er bleibt in seiner Höhle, bis du ihn angreifst oder Runde ${BOSS.wakeTurn} beginnt. Rote Felder zeigen eine Runde vorher, wo er zuschlägt: weiche aus!`),
+    el('p', {}, `🌀 Stelle eine Einheit auf einen der zwei Portalsteine nahe der Höhle: Dann springen je Runde ${BOSS.jumps} Einheiten aus deiner Hauptstadt dorthin.`),
+    ...BOSS_DIFFS.map((d, i) => el('button', { class: 'btn big' + (i === 1 ? ' primary' : ''), onclick: () => { closeModal(); startBoss(i); } },
+      el('b', {}, d.name), el('small', { style: 'display:block' }, `${d.desc}${best[i] ? ` · Bestwert: Sieg in Runde ${best[i]}` : ''}`))));
+}
+
+// Leiste oben: Leben und Phase des Bosses, darunter was als Nächstes kommt (tippen = zum Boss)
+function bossBar() {
+  const b = S.boss, u = bossUnit(S), hp = u?.hp ?? 0;
+  const pct = Math.max(0, (hp / b.max) * 100);
+  const held = portalsHeld(S);
+  const info = [!u ? '🏆 Besiegt' : b.warn ? `⚠️ ${b.warn.kind === 'fire' ? 'Feuerwalze' : 'Erdbeben'} kommt!` : b.awake ? '🔥 Wach' : `💤 In der Höhle bis Runde ${BOSS.wakeTurn}`,
+    held ? `🌀 ${held} offen (${jumpsLeft(S)}×)` : '🌀 zu'];
+  return el('div', { class: 'boss-bar', title: 'Zum Boss springen', onclick: () => { const x = bossUnit(S); if (x) R.ensureVisible(x.idx); } },
+    el('div', { class: 'boss-top' }, el('b', {}, '🐲 Urdrache'), el('span', {}, `Phase ${b.phase}/3`), el('span', { class: 'boss-hp' }, `${hp} / ${b.max}`)),
+    el('div', { class: 'boss-track' }, el('div', { class: 'boss-fill', style: `width:${pct}%` }), el('i', { style: 'left:33.33%' }), el('i', { style: 'left:66.66%' })),
+    el('div', { class: 'boss-info' + (b.warn ? ' warn' : '') }, info.join(' · ')));
+}
+
+// Schaden am Boss und eigene Verluste je Einheitentyp (Endbildschirm)
+function bossStats() {
+  const b = S.boss;
+  const types = [...new Set([...Object.keys(b.dealt), ...Object.keys(b.lost)])].sort((x, y) => (b.dealt[y] || 0) - (b.dealt[x] || 0));
+  if (!types.length) return el('p', { class: 'muted' }, 'Keine deiner Einheiten hat ihn erreicht.');
+  const lost = Object.values(b.lost).reduce((a, n) => a + n, 0);
+  return el('table', { class: 'boss-table' },
+    el('tr', {}, el('th', {}, 'Einheit'), el('th', {}, 'Schaden am Boss'), el('th', {}, 'Verloren')),
+    ...types.map((t) => el('tr', {}, el('td', {}, unitName(S, 0, t, true)), el('td', {}, b.dealt[t] || 0), el('td', {}, b.lost[t] || 0))),
+    el('tr', { class: 'sum' }, el('td', {}, 'Gesamt'), el('td', {}, b.total), el('td', {}, lost)));
+}
+
 function restartGame() {
   if (!S) return;
   const meta = S.meta;
   if (meta.mode === 'defense') startDefense(meta.diff);
+  else if (meta.mode === 'boss') startBoss(meta.diff);
   else if (meta.mode === 'level') startLevel(getLevels().find((l) => l.id === meta.levelId));
   else startSkirmish(meta.setup);
 }
@@ -709,7 +755,7 @@ function unitNotes(u) {
   else if (u.stoneNow) notes.push('🪨 Versteinert: setzt diesen Zug aus.');
   if (inAura(S, u)) notes.push(`🛡 Schutzaura: +${AURA.def} % Verteidigung, Flächenschaden halbiert.`);
   if (UNITS[u.type].healer) notes.push(`Heilt ${healAmount(S, u)} Leben bis 3 Felder weit.`);
-  if (!UNITS[u.type].structure) {
+  if (u.type !== 'boss' && !UNITS[u.type].structure) {
     const r = u.rank || 1;
     notes.push(r < MAX_RANK ? `${UNITS[u.type].healer ? 'Heilungen' : 'Besiegte Gegner'}: ${u.xp || 0}/${rankXpNeed(S, r + 1)} bis ${RANK_NAMES[r + 1]}.` : 'Höchste Stufe erreicht.');
   }
@@ -1398,6 +1444,7 @@ async function play(events, f, isAI) {
 function aiEventView(ev, f) {
   const hid = humanId();
   const vis = S.fog ? visibility(S, hid) : null;
+  if (S.boss && ev.k.startsWith('boss')) return { f: Math.max(f, 0.6), pan: true };
   const idx = ev.k === 'move' ? ev.path[ev.path.length - 1] : ev.k === 'attack' ? ev.def.idx : ev.idx;
   if (idx == null) return { f, pan: false };
   const important = (ev.k === 'attack' && (ev.def.owner === hid || ev.att.owner === hid)) || (ev.k === 'capture' && ev.from === hid);
@@ -1412,7 +1459,11 @@ function attackFx(ev, L, hit, ranged, f) {
   const { att, def } = ev;
   const t = att.type;
   const flight = L * 0.35, start = hit - flight;
-  if (t === 'dragon') {
+  if (t === 'boss') {
+    R.flames(att.idx, def.idx, L * 1.1, L * 0.2, 1);
+    R.dust(def.idx, hit, { size: 1.6 });
+    R.quake(8, 300 * f, hit);
+  } else if (t === 'dragon') {
     R.flames(att.idx, def.idx, L * 1.1, L * 0.2, UNITS.dragon.line.length);
     R.quake(5, 300 * f, hit);
   } else if (ranged || t === 'tower') {
@@ -1446,7 +1497,7 @@ function attackFx(ev, L, hit, ranged, f) {
 }
 
 // ---------------------------------------------------------------- Klänge
-const MOVE_SOUND = { rider: 'hooves', knight: 'hooves', blackknight: 'steps', catapult: 'wheels', trebuchet: 'wheels', troll: 'stomp', giant: 'stomp', mage: 'glide', dragon: 'wings', basilisk: 'steps' };
+const MOVE_SOUND = { rider: 'hooves', knight: 'hooves', blackknight: 'steps', catapult: 'wheels', trebuchet: 'wheels', troll: 'stomp', giant: 'stomp', boss: 'wings', mage: 'glide', dragon: 'wings', basilisk: 'steps' };
 
 // Stereo-Position eines Feldes: links/rechts am Bildschirm
 function panOf(idx) {
@@ -1461,8 +1512,8 @@ function attackSounds(ev, hitSec, ranged, vol) {
   if (att.type === 'catapult' || att.type === 'trebuchet') sound.play('catapult', { pan: pa, vol });
   else if (ranged) sound.play('bow', { pan: pa, vol });
   else if ((att.type === 'troll' || att.type === 'giant') && Math.random() < 0.6) sound.play('roar', { pan: pa, vol });
-  else if (att.type === 'dragon') sound.play('breath', { pan: pa, vol });
-  const hitSound = att.type === 'catapult' || att.type === 'trebuchet' ? 'boom' : ranged ? 'thunk' : att.type === 'troll' || att.type === 'giant' ? 'smash' : att.type === 'mage' || att.type === 'dragon' ? 'hit' : 'clash';
+  else if (att.type === 'dragon' || att.type === 'boss') sound.play('breath', { pan: pa, vol });
+  const hitSound = att.type === 'catapult' || att.type === 'trebuchet' ? 'boom' : ranged ? 'thunk' : att.type === 'troll' || att.type === 'giant' || att.type === 'boss' ? 'smash' : att.type === 'mage' || att.type === 'dragon' ? 'hit' : 'clash';
   sound.play(hitSound, { pan: pd, vol, delay: hitSec });
   if (ev.counter > 0 && !ranged) sound.play('clash', { pan: pa, vol: vol * 0.6, delay: hitSec + 0.2 });
   if (ev.killed || ev.splash?.some((h) => h.killed)) sound.play('fall', { pan: pd, vol, delay: hitSec + 0.15 });
@@ -1784,6 +1835,76 @@ async function playEvent(ev, f, isAI, pan = true) {
       showBanner(`⚔️ Welle ${ev.wave}${ev.wave % 10 ? '' : ' – Boss!'} · ${ev.count} Angreifer`, PLAYER_COLORS[1].main);
       await sleep(900 * Math.max(f, 0.6));
       break;
+    case 'portal':
+      sound.play('glide', { pan: panOf(ev.from) });
+      R.ring(ev.from, '#7dd3fc', 400 * f);
+      if (f > 0) await sleep(R.ensureVisible(ev.idx, 260 * f));
+      sound.play('sparkle', { pan: panOf(ev.idx) });
+      R.ring(ev.idx, '#7dd3fc', 600 * f);
+      await sleep(R.pop(ev.id, 320 * f));
+      break;
+    case 'bossWake':
+      await sleep(R.ensureVisible(ev.idx, 260 * f));
+      sound.play('roar');
+      R.quake(8, 700 * f);
+      R.floatText(ev.idx, '🐲 Er ist erwacht!', '#fdba74', 1800 * f);
+      showBanner(ev.angry ? '🐲 Der Urdrache ist wütend und verlässt seine Höhle!' : '🐲 Der Urdrache ist erwacht und zieht los!', PLAYER_COLORS[1].main);
+      await sleep(1500 * f);
+      break;
+    case 'bossWarn':
+      await sleep(R.ensureVisible(ev.idx, 260 * f));
+      sound.play('lowhorn', { vol: 0.8 });
+      R.floatText(ev.idx, ev.kind === 'fire' ? '⚠️ Feuerwalze: raus aus Rot!' : '⚠️ Erdbeben: raus aus Rot!', '#fecaca', 1800 * f);
+      await sleep(900 * f);
+      break;
+    case 'bossStrike': {
+      await sleep(R.ensureVisible(ev.idx, 260 * f));
+      const geo = getGeoOf();
+      const delay = (j) => (ev.kind === 'fire' ? 110 : 160) * geo.dist(ev.from, j) * f;
+      sound.play(ev.kind === 'fire' ? 'breath' : 'roar');
+      sound.play('boom', { delay: 0.25 });
+      if (R.fx) {
+        R.quake(ev.kind === 'fire' ? 6 : 13, 900 * f, 100 * f);
+        for (const j of ev.area) {
+          if (ev.kind === 'fire') R.fireBurst(j, delay(j));
+          else R.dust(j, delay(j), { n: 7, size: 1.5, color: '120,95,70' });
+        }
+      }
+      for (const h of ev.hits) {
+        const t = delay(h.idx);
+        R.floatText(h.idx, `−${h.dmg}`, '#fdba74', 1100 * f, t + 80 * f);
+        if (h.killed) R.ghost({ ...h.snap, hp: 0 }, t + 600 * f, t / (t + 600 * f));
+        else R.shake(h.id, h.idx, 300 * f, t);
+      }
+      vibrate(80);
+      await sleep(1300 * f);
+      toast(ev.hits.length ? `${ev.kind === 'fire' ? '🔥 Feuerwalze' : '🌋 Erdbeben'}: ${ev.hits.length} getroffen, ${ev.hits.filter((h) => h.killed).length} besiegt.` : `${ev.kind === 'fire' ? '🔥 Feuerwalze' : '🌋 Erdbeben'}: alle ausgewichen!`);
+      break;
+    }
+    case 'bossPhase':
+      sound.play('roar');
+      R.sprites = new Map();
+      R.quake(8, 700 * f);
+      R.floatText(ev.idx, `Phase ${ev.phase}: ${BOSS_PHASES[ev.phase]}!`, '#fde68a', 1800 * f);
+      toast(`🐲 Phase ${ev.phase}: ${ev.phase === 2 ? 'Der Urdrache speit jetzt Feuerwalzen!' : 'Der Urdrache rast vor Wut und ruft Diener!'}`, 3500);
+      await sleep(700 * f);
+      break;
+    case 'bossCall':
+      await sleep(R.ensureVisible(ev.idx, 260 * f));
+      sound.play('roar');
+      R.floatText(ev.idx, '📯 Er ruft seine Diener!', '#fdba74', 1500 * f);
+      await sleep(600 * f);
+      break;
+    case 'bossCity':
+      await sleep(R.ensureVisible(ev.idx, 260 * f));
+      R.invalidate(true, ev.idx);
+      sound.play('breath');
+      sound.play('smash', { delay: 0.2 });
+      if (R.fx) { R.fireBurst(ev.idx, 0); R.quake(6, 400 * f); }
+      R.floatText(ev.idx, ev.fallen ? '🔥 zerstört!' : `🔥 nur noch Stufe ${ev.level}`, '#fecaca', 1500 * f);
+      toast(ev.capital ? (ev.fallen ? '🔥 Deine Hauptstadt ist zerstört!' : `🔥 Der Urdrache brennt deine Hauptstadt nieder: nur noch Stufe ${ev.level}!`) : ev.fallen ? '🔥 Der Urdrache hat eine Stadt zerstört.' : `🔥 Stadt fällt auf Stufe ${ev.level}.`);
+      await sleep(900 * f);
+      break;
     case 'spawn':
       if (f > 0) { R.pop(ev.id, 260 * f); R.ring(ev.idx, '#ef4444', 400 * f); }
       break;
@@ -1859,8 +1980,9 @@ function updateHud() {
   // Testmodus: Vorrat und Reichsertrag der Gegner, dazu Armee und Städte (Stufen)
   const eb = $('enemyBar');
   eb.innerHTML = '';
-  const showEnemy = settings.enemyRes !== false && !S.defense;
-  eb.classList.toggle('hidden', !showEnemy);
+  const showEnemy = settings.enemyRes !== false && !S.defense && !S.boss;
+  eb.classList.toggle('hidden', !showEnemy && !S.boss);
+  if (S.boss) eb.append(bossBar());
   if (showEnemy) {
     for (const p of S.players.filter((x) => x.id !== human.id && x.alive)) {
       const y = realmYield(S, p.id), net = incomeOf(S, p.id);
@@ -1946,7 +2068,7 @@ function rankText(u) {
 }
 
 function unitCard(u, subtitle) {
-  const name = u.type === 'tower' ? `${u.kind ? TOWER_KINDS[u.kind].name : 'Turm'} · Stufe ${u.level}` : UNITS[u.type].structure ? UNITS[u.type].name : `${uName(u)} · ${rankText(u)}`;
+  const name = u.type === 'boss' ? `${uName(u)} · Phase ${S.boss.phase}` : u.type === 'tower' ? `${u.kind ? TOWER_KINDS[u.kind].name : 'Turm'} · Stufe ${u.level}` : UNITS[u.type].structure ? UNITS[u.type].name : `${uName(u)} · ${rankText(u)}`;
   return el('div', { class: 'unit-card' },
     iconCanvas(u.type, u.owner, 48, u.level),
     el('div', { class: 'uc-main' },
@@ -1976,6 +2098,7 @@ function cityTitle(c) {
 function tileInfo(i) {
   const c = cityOn(S, i);
   if (c) return `${cityTitle(c)} · Verteidigung +${terrainDefense(S, i)} %`;
+  if (S.boss?.portals.includes(i)) return '🌀 Portalstein: mit eigener Einheit besetzt springen Truppen aus der Hauptstadt hierher';
   if (S.grapes?.includes(i)) return '🍇 Traubenhain (Mana mit Kelterei)';
   if (S.pits?.includes(i)) return '⛏️ Erzgrube (Erz mit Mine)';
   const pl = S.plants?.find((x) => x.idx === i);
@@ -2321,6 +2444,12 @@ function renderPanelContent(panel) {
           onclick: () => act({ type: 'fuse', unitId: u.id }),
         }, `🗿 Riesentroll (${Math.min(n + 1, FUSE.count)}/${FUSE.count}) · ${MANA.fuse}`, icon('mana')));
       }
+      // Bosskampf: von der Hauptstadt durch ein besetztes Portal springen
+      if (S.boss && atGate(S, u)) {
+        const open = openPortals(S, u);
+        if (!open.length) actions.append(el('button', { class: 'btn small merge', disabled: true, title: 'Stelle eine Einheit auf einen Portalstein nahe der Höhle, dann öffnet sich das Portal' }, jumpsLeft(S) ? '🌀 Portal (kein Stein besetzt)' : '🌀 Portal (nächste Runde wieder)'));
+        for (const k of open) actions.append(el('button', { class: 'btn small merge', title: 'Springt sofort neben den Portalstein und darf danach noch angreifen', onclick: () => act({ type: 'portal', unitId: u.id, portal: k }) }, `🌀 Portal${open.length > 1 ? ` ${k + 1}` : ''} (${jumpsLeft(S)} übrig)`));
+      }
       if (u.type === 'dragon') {
         const w = stormWait(S, u);
         actions.append(el('button', { class: 'btn small merge', disabled: !canStorm(S, u), title: `Großangriff: überfliegt 4 Felder samt Nachbarn und setzt alles in Brand (alle 3 Runden, ${MANA.storm} Mana)`, onclick: () => { sel.magic = 'storm'; sel.stormTo = null; refresh(); } }, w ? `🔥 Feuersturm (in ${w} R.)` : `🔥 Feuersturm · ${MANA.storm}`, icon('mana')));
@@ -2364,6 +2493,7 @@ function renderPanelContent(panel) {
       panel.append(el('div', { class: 'note' }, 'Schicke Einheiten hierher, um das Gebiet aufzudecken.'));
     } else if (o) {
       panel.append(unitCard(o, `${S.players[o.owner].name} · ${tileInfo(i)}`));
+      if (o.type === 'boss') panel.append(el('div', { class: 'note' }, unitNotes(o)));
     } else if (c) {
       const owner = c.owner >= 0 ? S.players[c.owner].name : 'Neutral';
       const y = cityYield(S, S.cityAt[i]);
@@ -2489,6 +2619,11 @@ function gameOver() {
     const lt = S.defense.loot;
     children.push(el('p', {}, won ? `Alle ${DEFENSE.waves} Wellen abgewehrt (${DEFENSE_DIFFS[meta.diff].name})!` : `Die Burg ist gefallen – Welle ${w} von ${DEFENSE.waves}.`));
     children.push(el('p', { class: 'muted' }, `Beute: ${lt.food || 0} Nahrung, ${lt.wood || 0} Holz, ${lt.ore || 0} Erz, ${lt.mana || 0} Mana · Karten: ${S.defense.picked.length}`));
+  } else if (meta.mode === 'boss') {
+    if (won) store.setBossBest(meta.diff, S.turn);
+    const left = bossUnit(S)?.hp ?? 0;
+    children.push(el('p', {}, won ? `Der Urdrache ist besiegt (${BOSS_DIFFS[meta.diff].name}, Runde ${S.turn})!` : `Der Urdrache hat deine Hauptstadt zerstört (Runde ${S.turn}). Er hatte noch ${left} von ${S.boss.max} Leben.`));
+    children.push(bossStats());
   } else if (meta.mode === 'level') {
     const level = getLevels().find((l) => l.id === meta.levelId);
     const stars = won ? starsFor(level, S.turn) : 0;
@@ -2509,6 +2644,7 @@ function gameOver() {
 // Speicherplätze: Spielstand speichern oder laden (10 Plätze im Browser)
 function gameLabel(st) {
   const meta = st.meta || {};
+  if (meta.mode === 'boss') return `Bosskampf · ${BOSS_DIFFS[meta.diff]?.name}`;
   if (meta.mode === 'defense') return `Burgverteidigung · ${DEFENSE_DIFFS[meta.diff]?.name} · Welle ${st.defense?.wave || 0}`;
   if (meta.mode === 'level') {
     const l = getLevels().find((x) => x.id === meta.levelId);
@@ -2572,7 +2708,7 @@ function openSlots(mode, back) {
 function gameMenu() {
   if (busy && humanTurn()) return;
   const meta = S.meta || {};
-  const info = meta.mode === 'defense' ? gameLabel(S) : meta.mode === 'level'
+  const info = meta.mode === 'defense' || meta.mode === 'boss' ? gameLabel(S) : meta.mode === 'level'
     ? (() => { const l = getLevels().find((x) => x.id === meta.levelId); return `Level ${l.world + 1}-${l.num} · ${l.worldName}`; })()
     : `Freies Spiel · Code ${meta.code}`;
   openModal(
@@ -2769,6 +2905,10 @@ function renderHelp() {
     ${FACTION_ORDER.map((k) => `<p><b>${FACTIONS[k].icon} ${FACTIONS[k].name}</b> – ${FACTIONS[k].style}. ${FACTIONS[k].ability}</p>`).join('')}
     <h3>🏰 Burgverteidigung</h3>
     <p>Eigener Spielmodus im Hauptmenü: Alle ${DEFENSE.every} Runden kommt eine Gegnerwelle aus 2–3 roten Toren am Kartenrand und will deine Burg. Hältst du ${DEFENSE.waves} Wellen durch, gewinnst du; fällt die Burg, ist die Partie vorbei. Auf Welle 10, 20 und 30 kommen Bosse. Du bekommst den Ertrag deiner Städte (mit Wirtschaftsgebäuden, Stadtausbau und Forschung wie im normalen Spiel) und für jeden besiegten Angreifer Beute (ein Drittel seines Preises). Nach jeder Welle wählst du eine von 3 Karten, die bis zum Ende der Partie gilt; eine davon erhöht immer den Ertrag eines Rohstoffs. Einzel-Verbesserungen gehen hier bis Stufe 5, Ränge kommen schneller, Unterhalt fällt weg und die Burg darf mehr Türme und Wälle tragen. Andere Städte plündern die Angreifer nur (sie werden neutral).</p>
+    <h3>🐲 Bosskampf</h3>
+    <p>Du allein gegen den Urdrachen. Er bleibt in seiner Höhle am anderen Ende der Karte, bis du ihn angreifst oder Runde ${BOSS.wakeTurn} beginnt. Dann zieht er 2 Felder je Runde los und brennt deine Städte nieder: jede Runde eine Stadtstufe. Ist die Hauptstadt zerstört, hast du verloren; stirbt er, gewinnst du.</p>
+    <p><b>Rote Felder</b> zeigen eine Runde vorher, wo er zuschlägt. Phase 1: Erdbeben (alles bis 2 Felder um ihn). Phase 2 (unter zwei Drittel Leben): dazu Feuerwalze, eine lange breite Reihe. Phase 3 (unter einem Drittel): er ruft alle ${BOSS.callEvery} Runden Diener und schlägt ein Drittel härter zu. Er heilt sich nur nach einer ganzen Runde ohne Kampf (5 %), nie zurück in die vorige Phase.</p>
+    <p><b>Portale:</b> Steht eine eigene Einheit auf einem der zwei Portalsteine, dürfen je Runde ${BOSS.jumps} Einheiten, die bei der Hauptstadt stehen, dorthin springen (Einheit wählen, Knopf „🌀 Portal“). Fällt die Einheit auf dem Stein, ist das Portal zu.</p>
     <h3>Rohstoffe</h3>
     <p>Jede Stadt besitzt das Gebiet um sich herum (farbig umrandet). Jedes Feld darin liefert dir jede Runde einen Rohstoff:
     <b>Wiese</b> → Nahrung, <b>Wald</b> → Holz, <b>Hügel</b> und <b>Gebirge</b> → Erz, <b>See</b> → nichts.
@@ -2877,6 +3017,7 @@ $('btnCampaign').addEventListener('click', () => {
   showScreen('scrLevels');
 });
 $('btnDefense').addEventListener('click', openDefenseMenu);
+$('btnBoss').addEventListener('click', openBossMenu);
 $('btnSkirmish').addEventListener('click', () => { renderSetup(); showScreen('scrSetup'); });
 $('btnHelp').addEventListener('click', () => { renderHelp(); showScreen('scrHelp'); });
 $('btnSettings').addEventListener('click', () => openSettings(() => { if (!$('scrLevels').classList.contains('hidden')) renderLevels(); }));

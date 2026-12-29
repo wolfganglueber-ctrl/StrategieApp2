@@ -6,6 +6,7 @@ import { computeTerritory, statsOf, inAura } from './game.js';
 import {
   hash, hexPath, mix, TILE, drawGrapes, drawPit, drawTileTop, drawTileSide, drawForest, drawHill, drawMountain, drawShore, drawCity, drawFigure, drawWallLink, FIG_BOX, drawCastle, drawCourt, CASTLE_BOX,
 } from './art.js';
+import { drawUrdrache, drawLair, drawPortal, BOSS_BOX } from './bossart.js';
 
 // Ältere Handy-Browser kennen ctx.roundRect nicht: einfacher Ersatz (Zahl oder Liste von Radien)
 if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
@@ -31,6 +32,7 @@ const MARGIN = HEX * 1.4;
 const GREY = '#8d8a85';
 const FIG = 1.3; // Figurengröße relativ zum Feld
 const BIG = { dragon: 1.6, giant: 1.35 }; // der Drache ragt über die Nachbarfelder
+const boxOf = (type) => (type === 'boss' ? BOSS_BOX : FIG_BOX); // Platz der Figur im Bildpuffer
 // Größe der Stadtgrafik je Stufe: Dorf und Siedlung klein, Städte wachsen mit jeder Stufe
 const CITY_SCALE = [1, 1.2, 1.3, 1.6, 1.8, 1.95];
 const CHUNK = 512; // Kachelgröße für den Geländepuffer (Weltpixel)
@@ -1123,14 +1125,15 @@ export class Renderer {
     const col = exhausted
       ? { main: mix(base.main, GREY, 0.75), dark: mix(base.dark, '#4a4844', 0.75), light: mix(base.light, '#c9c6c0', 0.75) }
       : base;
-    const B = FIG_BOX;
+    const B = boxOf(type);
     const W = Math.ceil((B.left + B.right) * k), H = Math.ceil((B.top + B.bottom) * k);
     const raw = document.createElement('canvas');
     raw.width = W;
     raw.height = H;
     const rc = raw.getContext('2d');
     rc.setTransform(k, 0, 0, k, B.left * k, B.top * k);
-    drawFigure(rc, type, col, level, fly, { stage: ups.length, ups: new Set(ups), kind, faction });
+    if (type === 'boss') drawUrdrache(rc, level || 1);
+    else drawFigure(rc, type, col, level, fly, { stage: ups.length, ups: new Set(ups), kind, faction });
     // Plastische Beleuchtung: Licht von links oben, Schatten nach rechts unten
     rc.setTransform(1, 0, 0, 1, 0, 0);
     rc.globalCompositeOperation = 'source-atop';
@@ -1236,8 +1239,8 @@ export class Renderer {
       ctx.fillRect(x - 30 * s, y - 40 * s, 60 * s, 60 * s);
     }
     const stone = u.stone || u.stoneNow ? (u.iced || u.ice ? 'ice' : true) : false;
-    const sp = this.sprite(u.type, u.owner, exhausted && !stone, u.level, stone, fly, u.kind);
-    const B = FIG_BOX;
+    const sp = this.sprite(u.type, u.owner, exhausted && !stone, u.type === 'boss' ? this.state.boss?.phase : u.level, stone, fly, u.kind);
+    const B = boxOf(u.type);
     if (exhausted) ctx.globalAlpha *= 0.8;
     ctx.drawImage(sp.cv, x - B.left * s * scale * big, y - B.top * s * scale * big, (B.left + B.right) * s * scale * big, (B.top + B.bottom) * s * scale * big);
     if (exhausted) ctx.globalAlpha /= 0.8;
@@ -1316,7 +1319,7 @@ export class Renderer {
     // Lebensbalken unter dem Sockel
     const max = statsOf(this.state, u).hp;
     const ratio = Math.max(0, u.hp / max);
-    const bw = 24 * s * scale, bh = 4 * s, bx = x - bw / 2, by = y + 13.5 * s;
+    const bw = (u.type === 'boss' ? 70 : 24) * s * scale, bh = (u.type === 'boss' ? 6 : 4) * s, bx = x - bw / 2, by = y + 13.5 * s;
     ctx.fillStyle = 'rgba(0,0,0,0.75)';
     ctx.fillRect(bx - 1.5, by - 1.5, bw + 3, bh + 3);
     ctx.fillStyle = ratio > 0.6 ? '#4ade80' : ratio > 0.3 ? '#facc15' : '#f87171';
@@ -1423,7 +1426,7 @@ export class Renderer {
     ctx.save();
     ctx.translate(cx, cy + size * 0.22);
     ctx.scale(k, k);
-    drawFigure(ctx, type, PLAYER_COLORS[owner] || NEUTRAL_COLOR, level, false, { stage: ups.length, ups: new Set(ups), faction });
+    if (type === 'boss') { ctx.scale(0.36, 0.36); drawUrdrache(ctx, this.state?.boss?.phase || 1); } else drawFigure(ctx, type, PLAYER_COLORS[owner] || NEUTRAL_COLOR, level, false, { stage: ups.length, ups: new Set(ups), faction });
     ctx.restore();
   }
 
@@ -1437,7 +1440,7 @@ export class Renderer {
       }
       this.dirty = true;
     }
-    const pulsing = this.gates?.length || this.state?.burns?.length || this.overlay.targets?.size || this.overlay.ready?.size || this.overlay.upgrade?.size || this.state?.units.some((u) => u.shaken || upgradeStars(u));
+    const pulsing = this.gates?.length || this.state?.boss || this.state?.burns?.length || this.overlay.targets?.size || this.overlay.ready?.size || this.overlay.upgrade?.size || this.state?.units.some((u) => u.shaken || upgradeStars(u));
     if (!this.dirty && pulsing && now - (this.lastDraw || 0) > 40) this.dirty = true; // Pulsieren mit ~25 fps
     if (!this.dirty) {
       if (!this.gesturing && !this.cacheDirty && this.chunkScale && now - (this.lastDraw || 0) > 60) this.prefetchChunk();
@@ -1591,13 +1594,17 @@ export class Renderer {
     // Fliegende (z. B. Drache im Feuersturm) zuletzt, damit sie über allem schweben
     const flying = (u) => (this.unitPos.get(u.id)?.fly ? 1 : 0);
     if (this.gates) for (const g of this.gates) this.drawGate(ctx, g, now);
-    const sorted = s.units.slice().sort((a, b) => flying(a) - flying(b) || a.idx - b.idx);
+    if (s.boss) this.drawBossGround(ctx, now);
+    // Der große Boss zuerst, damit er keine Einheiten verdeckt
+    const back = (u) => (u.type === 'boss' ? 0 : 1);
+    const sorted = s.units.slice().sort((a, b) => back(a) - back(b) || flying(a) - flying(b) || a.idx - b.idx);
     for (const u of sorted) {
       if (this.hidden.has(u.id)) continue;
       if (fog && !fog.vis[u.idx] && !this.unitPos.has(u.id)) continue;
       const pos = this.unitPos.get(u.id);
       const c = pos || this.center(u.idx);
-      if (c.x < vr.x0 - HEX || c.x > vr.x1 + HEX || c.y < vr.y0 - HEX * 2 || c.y > vr.y1 + HEX * 2) continue;
+      const bm = u.type === 'boss' ? HEX * 4 : 0; // der Boss ragt weit über sein Feld hinaus
+      if (c.x < vr.x0 - HEX - bm || c.x > vr.x1 + HEX + bm || c.y < vr.y0 - HEX * 2 - bm || c.y > vr.y1 + HEX * 2 + bm) continue;
       const exhausted = !pos && !!o.exhausted?.has(u.id);
       const ready = !pos && !!o.ready?.has(u.id) && u.idx !== o.selected && !o.selectedSet?.has(u.idx) && (o.partial?.has(u.id) ? 'partial' : true);
       if (pos?.rot) {
@@ -1610,6 +1617,7 @@ export class Renderer {
         this.drawUnit(ctx, u, c.x, c.y, pos?.s ?? 1, exhausted, pos?.flash || 0, ready, now, !!pos?.fly);
         ctx.restore();
       } else this.drawUnit(ctx, u, c.x, c.y, pos?.s ?? 1, exhausted, pos?.flash || 0, ready, now, !!pos?.fly);
+      if (bm && s.boss?.warn) this.drawBossWarn(ctx, now, false);
     }
 
     if (this.swings.size) this.drawSwings(ctx);
@@ -1624,6 +1632,30 @@ export class Renderer {
     }
 
     for (const a of this.anims) if (a.draw && a.p >= 0) a.draw(ctx, a.p);
+  }
+
+  // Angekündigte rote Felder; Rahmen noch einmal über dem Boss, damit er keine verdeckt
+  drawBossWarn(ctx, now, fill) {
+    const w = this.state.boss.warn;
+    const p = 0.5 + 0.5 * Math.sin(now / 200);
+    for (const i of w.area) {
+      const c = this.center(i);
+      hexPath(ctx, c.x, c.y, HEX - 2);
+      ctx.fillStyle = `rgba(230,20,10,${fill ? 0.34 + p * 0.16 : 0.1})`;
+      ctx.fill();
+      ctx.strokeStyle = `rgba(255,${w.kind === 'fire' ? 150 : 90},60,${0.75 + p * 0.25})`;
+      ctx.lineWidth = 3 + p * 1.5;
+      ctx.stroke();
+    }
+  }
+
+  // Bosskampf: Höhle, Portalsteine und die angekündigten roten Felder
+  drawBossGround(ctx, now) {
+    const b = this.state.boss;
+    const at = (i, fn) => { const c = this.center(i); ctx.save(); ctx.translate(c.x, c.y); fn(); ctx.restore(); };
+    at(b.lair, () => drawLair(ctx, HEX / 40));
+    if (b.warn) this.drawBossWarn(ctx, now, true);
+    for (const i of b.portals) at(i, () => drawPortal(ctx, HEX / 40, this.state.units.some((u) => u.idx === i && u.owner === 0), now));
   }
 
   // Burgverteidigung: Tor am Kartenrand, aus dem die Wellen kommen (rotes Glühen, Torbogen mit Fallgitter)

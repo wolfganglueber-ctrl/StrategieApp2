@@ -1,7 +1,7 @@
 # Stand
 Spiel-Link: https://claude.ai/artifact/DSHgsarxYi3z7aj65QHMEA (wird bei /fertig aktualisiert)
 
-Version 1.55 (package.json 1.5.5, Branch `claude/lucid-heisenberg-5aleyd`, baut auf `claude/elegant-bell-682siy` auf), Name **KnightyKnight** (intern weiter `hexkrone`), spielbar im Browser/als PWA.
+Version 1.56 (package.json 1.5.6, Branch `claude/lucid-heisenberg-5aleyd`, baut auf `claude/elegant-bell-682siy` auf), Name **KnightyKnight** (intern weiter `hexkrone`), spielbar im Browser/als PWA.
 - Hexkarte (Wiese, Wald, Hügel, Gebirge, See, Lehm), 5 Kartengrößen (Riesig, Gewaltig, Kolossal, Gigantisch, Episch), 5 Landschaften, Karten-Code, Nebel; Städte immer mit ≥ 4 freien Feldern Abstand, Regler „Siedlungsdichte“ 0–100 % (Abstand 8 … 4 freie Felder, Anzahl nach Fläche); Kampagne mit 50 Leveln, Freies Spiel, 10 Speicherplätze, Rückgängig.
 - Wirtschaft: Felder im inneren Ring liefern immer, äußerer Ring je Rohstoff mit Bauernhof/Holzfäller/Mine/Kelterei; 5 Stadtstufen (×1 … ×5, Ausbau 32/8/8 … 74/29/29, Bauplätze 2/3/4/5/6 – Mauer, Türme, Wirtschaft zählen nicht; Versorgung 3/5/7/9/11); Pflug/Sägewerk/Bergbau +50 %; Wiese bearbeiten; Mana aus Traubenhainen/Turm der Weisen.
 - Kampf ohne verborgene Formel: Schaden = Angriff × (100 % − Verteidigung je Angriffsart), unabhängig vom Leben; Durchschlag; feste Zuschläge (Stadt/Mauer/Burg, Rang, Aura); kein Flankenbonus mehr (0.95); Gegenschläge höchstens 2 pro Runde (Trolle 3); Heilung nur durch Zauberer und Einzel-Verbesserungen.
@@ -38,6 +38,10 @@ Versionsverlauf (neueste zuerst):
 - 1.37 Burgverteidigung: Unter den 3 Karten nach jeder Welle ist immer eine Ertrags-Karte (+3 N/H/E oder +2 Mana pro Runde), sonst ersetzt sie die dritte (`drawCards`, jetzt exportiert). Geprüft über 39 Karten × 30 Wellen.
 - 1.38 Burgverteidigung: Volkswahl im Menü – eigenes Volk und Volk der Angreifer (🎲 Zufall = bei jedem Start neu), gespeichert in `settings.defenseFaction`/`defenseEnemy`; `createDefenseGame({ faction, enemy })`. Wellen bleiben nach `WAVE_UNITS`, Volk ändert Werte, Namen und Figuren.
 - 1.39 Besetzte eigene Stadt (Gegner steht darauf, Eroberung erst zu seinem nächsten Zug): Tipp auf die Stadt öffnet jetzt das Stadtmenü statt der Gegner-Info, neue Einheiten erscheinen auf freien Feldern im Stadtgebiet (`spawnSpots` konnte das schon, nur die Bedienung blockierte). KI war nicht betroffen. Wunsch Wolfgang „Nachbarfeld“ statt Sofort-Eroberung.
+- 1.56 Neuer Modus **🐲 Bosskampf** (`js/boss.js` Regeln, `js/bossart.js` Zeichnungen, Knopf unter „Burgverteidigung“): Mensch gegen den Urdrachen auf Karte Riesig, 800/1500/2500 Leben, Angriff 22/28/34 (`BOSS_DIFFS`).
+  - `state.boss`, Regeln über `bossHooks` in game.js (`hooksOf(state)` wählt zwischen Burgverteidigung und Boss); Aktionen `boss` (sein ganzer Zug) und `portal`. Die Höhle ist die zweite Hauptstadt des Kartengenerators.
+  - Er zieht 2 Felder, verfolgt Schützen, brennt je Runde eine Stadtstufe ab (Burg schon aus 2 Feldern Abstand). Angekündigt wird nur jede zweite Runde: nach jedem Schlag gibt es eine Runde ohne rote Felder.
+  - Bot-Partien (36): Angriff ab Runde 20 gewinnt auf Leicht Runde 32–50, Normal 37–80, Schwer 41–60 (Anfänger-Bot verliert dort oder braucht über 90 Runden); Angriff ab Runde 8 verliert 6 von 9.
 - 1.55 Heerhorn beim „Zug beenden“ halb so laut (`gain` 0,2 statt 0,42). Stadtausbau nur noch Sägen, ohne Hammer (`saege` statt `zimmermann`).
 - 1.54 Fehler behoben: Der Rundenbeginn startet oft schon ~0,03 s nach „Zug beenden“ und hat das Heerhorn sofort ausgeblendet, zu hören war nur der alte Klang. Jetzt hat das Horn Vorrang (`endUntil` in audio.js); der alte Rundenbeginn spielt nur, wenn die Gegner länger brauchen als das Horn (3,2 s).
 - 1.53 „Zug beenden“ mit Heerhorn (großer Trommelschlag, tiefe Hörner; Wolfgangs Wahl aus vier Fassungen), blendet beim Rundenbeginn aus. Stadtausbau dumpfer (Tiefpass 1000 Hz) und leiser (`gain` 0,22 statt 0,36).
@@ -219,7 +223,7 @@ Startwerte und Kampfformel (Commit e094f32, 16.10.) stammen aus dem Vorbild *The
 - Angebot offen: Schwingenfeld (Drache blockiert ein zweites Feld) und freie Schüsse von Schützen/Türmen beim Feuersturm.
 - Ideen von früher: Marschbefehl (automatisches Ziehen über mehrere Runden); Balancing Troll (in Städten mit Mauer sehr zäh) und KI-Heilen (selten genutzt).
 
-- **IN ARBEIT: Modus „Bosskampf“ (Wolfgangs Entscheidungen 29.12.):** eigener Knopf unter „Burgverteidigung“, nur Mensch gegen Boss, Leben Leicht 800 / Normal 1500 / Schwer 2500 (Startwerte). Sieg: Boss tot, Niederlage: Hauptstadt zerstört.
+- **ERLEDIGT in 1.56: Modus „Bosskampf“ (Wolfgangs Entscheidungen 29.12.):** eigener Knopf unter „Burgverteidigung“, nur Mensch gegen Boss, Leben Leicht 800 / Normal 1500 / Schwer 2500 (Startwerte). Sieg: Boss tot, Niederlage: Hauptstadt zerstört.
   - Verhalten: bleibt in der Höhle, bis er angegriffen wird oder Runde 20 beginnt, dann zieht er langsam los und zerstört Städte.
   - Nachschub: 2 Portalsteine nahe der Höhle; mit eigener Einheit besetzt springen je Runde 2 Einheiten aus der Hauptstadt dorthin; fällt die Einheit, ist das Portal zu.
   - Heilung: nur nach einer ganzen Runde ohne Angriff 5 %, nie zurück in die vorige Phase.
@@ -240,7 +244,7 @@ Vergleichsbild heute: `scratchpad/staedte.mjs` rendert Stufe 1–5 (Dorf, mit Ma
 
 **In einem Satz:** Städte-Plan Schritt 2 (wachsende Burg der Hauptstadt, Holzburg → Königsburg) mit Bildern im Chat vorschlagen.
 
-Stand 1.55 fertig: neue Sitzung auf Branch `claude/lucid-heisenberg-5aleyd` fortsetzen, zuerst Rückmeldung zu 1.41–1.55 abfragen, dann Hauptstadt-Burg vorschlagen. Älter – Stand 1.40: Wolfgang hat in dieser Sitzung noch nicht gewählt, womit es weitergeht (Vorschlag: Hauptstadt-Burg). Älter – Stand 1.29 (Städte nach Stufen, Mauer ohne Türme; Bedienung: Einheitenknöpfe verrutschen nicht, Türme/Wälle nacheinander setzen; Siedlungen selbst gründen: Kreis mit Abstand 5 zu eigenen Städten, eine je Runde, ältere Gebiete bleiben, steigende Kosten). Wolfgang probiert den Modus aus und gibt Rückmeldung. Danach Tierbeine nach dem Wolf-Vorbild auf Pferd, Greif und Raptor übertragen oder Spielthemen (Magier-Besonderheiten, Burgverteidigung Schritt 2).
+Stand 1.56 fertig: neue Sitzung auf Branch `claude/lucid-heisenberg-5aleyd` fortsetzen, zuerst Rückmeldung zu 1.41–1.56 (vor allem Bosskampf: Leben, Tempo, Portale) abfragen, dann Hauptstadt-Burg vorschlagen. Älter – Stand 1.40: Wolfgang hat in dieser Sitzung noch nicht gewählt, womit es weitergeht (Vorschlag: Hauptstadt-Burg). Älter – Stand 1.29 (Städte nach Stufen, Mauer ohne Türme; Bedienung: Einheitenknöpfe verrutschen nicht, Türme/Wälle nacheinander setzen; Siedlungen selbst gründen: Kreis mit Abstand 5 zu eigenen Städten, eine je Runde, ältere Gebiete bleiben, steigende Kosten). Wolfgang probiert den Modus aus und gibt Rückmeldung. Danach Tierbeine nach dem Wolf-Vorbild auf Pferd, Greif und Raptor übertragen oder Spielthemen (Magier-Besonderheiten, Burgverteidigung Schritt 2).
 
 Ab 1.22: Tierbeine immer nach dem Wolf-Vorbild (Vorderbein gerade, Hinterbein mit Sprunggelenk nach hinten, Pfote nach vorn, keine Trennlinien an Übergängen). Als Nächstes Wolfgang fragen: Beinform auf Pferd, Greif, Raptor usw. übertragen oder Spielthemen (Magier-Besonderheiten, Burgverteidigung Schritt 2). Große Einzelvorschau: `scratchpad/nah.mjs` (Wikinger) / `nahk.mjs` (Königreich).
 

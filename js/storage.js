@@ -33,6 +33,12 @@ export const store = {
     const b = get('defenseBest', {});
     if ((b[diff] || 0) < wave) { b[diff] = wave; set('defenseBest', b); }
   },
+  // Bosskampf: schnellster Sieg (Runden) je Schwierigkeit
+  bossBest: () => get('bossBest', {}),
+  setBossBest(diff, turns) {
+    const b = get('bossBest', {});
+    if (!b[diff] || b[diff] > turns) { b[diff] = turns; set('bossBest', b); }
+  },
   setStars(levelId, stars) {
     const p = store.progress();
     p.stars[levelId] = Math.max(p.stars[levelId] || 0, stars);

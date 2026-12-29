@@ -433,3 +433,92 @@ export function drawUrdrache(ctx, phase = 1) {
   ctx.restore();
   ctx.restore();
 }
+
+// Platzbedarf der Zeichnung um den Ursprung (für den Bildpuffer)
+export const BOSS_BOX = { left: 108, right: 108, top: 162, bottom: 26 };
+
+// Höhle: verbrannter Boden mit Felsbrocken und Knochen (Ursprung = Feldmitte, k = Maßstab)
+export function drawLair(ctx, k = 1) {
+  ctx.save();
+  ctx.scale(k, k);
+  const g = ctx.createRadialGradient(0, 4, 8, 0, 4, 96);
+  g.addColorStop(0, 'rgba(22,12,8,0.85)');
+  g.addColorStop(0.6, 'rgba(38,22,14,0.55)');
+  g.addColorStop(1, 'rgba(38,22,14,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.ellipse(0, 6, 96, 72, 0, 0, Math.PI * 2);
+  ctx.fill();
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2 + hash(i) * 0.3, d = 58 + hash(i + 20) * 22, r = 6 + hash(i + 40) * 9;
+    const x = Math.cos(a) * d, y = 6 + Math.sin(a) * d * 0.75;
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.beginPath();
+    ctx.ellipse(x + 3, y + r * 0.45, r * 1.1, r * 0.45, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = udLin(ctx, x - r, y - r, x + r, y + r, '#8b8176', '#4c443d', '#26201c');
+    udPath(ctx, [[x - r, y + r * 0.4], [x - r * 0.7, y - r * 0.6], [x + r * 0.1, y - r], [x + r * 0.8, y - r * 0.4], [x + r, y + r * 0.45], [x, y + r * 0.7]]);
+    ctx.fill();
+    udInk(ctx, 0.9);
+  }
+  // Knochen und Schädel
+  for (const [x, y, a] of [[-46, 30, 0.4], [40, 40, -0.7], [-20, 48, 1.3], [54, -8, 0.2]]) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(a);
+    ctx.fillStyle = '#e2d8c0';
+    ctx.beginPath();
+    ctx.rect(-7, -1.3, 14, 2.6);
+    for (const [bx, by] of [[-7, -1.8], [-7, 1.8], [7, -1.8], [7, 1.8]]) { ctx.moveTo(bx + 2.2, by); ctx.arc(bx, by, 2.2, 0, Math.PI * 2); }
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+// Portalstein: Bogen aus drei alten Steinen; besetzt (open) wirbelt darin blaues Licht
+export function drawPortal(ctx, k, open, now) {
+  ctx.save();
+  ctx.scale(k, k);
+  const p = 0.5 + 0.5 * Math.sin(now / 400);
+  if (open) {
+    const g = ctx.createRadialGradient(0, 2, 4, 0, 2, 38);
+    g.addColorStop(0, `rgba(96,200,255,${0.55 + 0.2 * p})`);
+    g.addColorStop(1, 'rgba(96,200,255,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 2, 38, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.beginPath();
+  ctx.ellipse(3, 16, 26, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Durchgang
+  ctx.fillStyle = open ? udLin(ctx, 0, -28, 0, 14, '#dff6ff', '#4cb8f5', '#1d5fae') : 'rgba(14,16,22,0.72)';
+  ctx.beginPath();
+  ctx.rect(-12, -26, 24, 41);
+  ctx.fill();
+  if (open) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+    ctx.lineWidth = 1.6;
+    for (let i = 0; i < 3; i++) {
+      const a = now / 500 + i * 2.1;
+      ctx.beginPath();
+      ctx.ellipse(0, -5, 9 - i * 2.4, 15 - i * 4, 0, a, a + 2.6);
+      ctx.stroke();
+    }
+  }
+  const stone = (pts) => { ctx.fillStyle = udLin(ctx, -22, -40, 22, 16, '#a9a69c', '#6d6a63', '#403d39'); udPath(ctx, pts); ctx.fill(); udInk(ctx, 1.3); };
+  stone([[-21, 16], [-20, -25], [-11, -26], [-10, 16]]);
+  stone([[10, 16], [11, -26], [20, -25], [21, 16]]);
+  stone([[-26, -26], [-24, -37], [2, -40], [24, -36], [26, -26]]);
+  // Runen
+  ctx.strokeStyle = open ? `rgba(150,225,255,${0.7 + 0.3 * p})` : 'rgba(40,44,52,0.8)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  for (const x of [-15.5, 15.5]) { ctx.moveTo(x - 2, -14); ctx.lineTo(x + 2, -10); ctx.lineTo(x - 2, -6); ctx.moveTo(x, 0); ctx.lineTo(x, 7); }
+  ctx.moveTo(-6, -31); ctx.lineTo(0, -34); ctx.lineTo(6, -31); ctx.lineTo(0, -28); ctx.closePath();
+  ctx.stroke();
+  ctx.restore();
+}

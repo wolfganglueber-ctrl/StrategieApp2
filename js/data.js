@@ -29,7 +29,7 @@ export const ATK_TYPE = {
   warrior: 'melee', rider: 'melee', defender: 'melee', knight: 'melee', griffin: 'melee',
   archer: 'ranged', tower: 'ranged',
   catapult: 'siege', trebuchet: 'siege', troll: 'siege', giant: 'siege', blackknight: 'melee',
-  dragon: 'magic', mage: 'magic', basilisk: 'magic', barrier: 'melee',
+  dragon: 'magic', boss: 'magic', mage: 'magic', basilisk: 'magic', barrier: 'melee',
 };
 // Verteidigung in Prozent je Angriffsart des Angreifers: Schaden = Angriff × (100 % − Verteidigung)
 export const DEF_TABLE = {
@@ -47,6 +47,7 @@ export const DEF_TABLE = {
   troll: { melee: 30, ranged: 50, siege: 10, magic: 20 },
   giant: { melee: 30, ranged: 50, siege: 10, magic: 20 },
   dragon: { melee: 50, ranged: 0, siege: 30, magic: 60 },
+  boss: { melee: 30, ranged: 40, siege: 20, magic: 50 },
   tower: { melee: 30, ranged: 50, siege: 0, magic: 30 },
   barrier: { melee: 60, ranged: 70, siege: 0, magic: 50 },
 };
@@ -73,6 +74,8 @@ export const UNITS = {
   troll: { name: 'Schwarzer Troll', cost: { food: 45, wood: 25, ore: 50 }, hp: 70, atk: 12, def: 0, move: 4, range: 1, supply: 3, counters: 3, needs: 'lair', desc: 'Ein Titan: viel Leben und harte Schläge. Braucht eine Trollhöhle.' },
   giant: { name: 'Riesentroll', cost: { food: 90, wood: 50, ore: 100 }, hp: 350, atk: 20, def: 0, move: 3, range: 1, supply: 3, sweep: true, counters: 3, fused: true, desc: 'Aus 5 Trollen verschmolzen (50 Mana): Leben aller fünf zusammen. Sein Rundumschlag trifft alle Gegner auf den 6 Nachbarfeldern auf einmal. Zieht 1 Feld weniger als ein Troll.' },
   dragon: { name: 'Drache', cost: { food: 150, wood: 150, ore: 150 }, hp: 120, atk: 25, def: 0, move: 5, range: 1, supply: 3, perRealm: 1, flying: true, line: [0.75, 0.5], needs: 'dragonlair', desc: 'Fliegt über Berge, Seen und eigene Einheiten. Sein Feueratem trifft auch die Gegner auf den 2 Feldern hinter dem Ziel (75 % und 50 %). Nur einer pro Reich.' },
+  // Boss des Modus „Bosskampf“ (js/boss.js): Leben und Angriff kommen dort aus der Schwierigkeit
+  boss: { name: 'Urdrache', cost: { food: 200, wood: 200, ore: 200 }, hp: 1500, atk: 28, def: 0, move: 2, range: 1, flying: true, counters: 3, desc: 'Der Boss: zieht 2 Felder weit und fliegt über alles hinweg. Rote Felder zeigen, wo er in seinem nächsten Zug zuschlägt. Heilt nur nach einer ganzen Runde ohne Kampf.' },
   barrier: { name: 'Steinwall', cost: { wood: 6, ore: 14 }, hp: 25, atk: 0, def: 0, move: 0, range: 0, structure: true, desc: 'Stabiles Wallstück, blockiert den Weg. Im Stadtgebiet setzen; benachbarte Wallstücke verbinden sich zu einer Mauer und lenken den Gegner.' },
   basilisk: { name: 'Basilisk', cost: { food: 18, wood: 8, ore: 16 }, hp: 28, atk: 6, def: 0, move: 3, range: 2, supply: 2, petrify: true, needs: 'nest', desc: 'Versteinernder Blick aus 2 Feldern: Das Ziel setzt seinen nächsten Zug aus und schlägt nicht zurück (Troll und Drache sind immun).' },
   trebuchet: { name: 'Tribok', cost: { food: 4, wood: 24, ore: 16 }, hp: 14, atk: 10, def: 0, move: 1, range: 5, minRange: 2, upkeep: { food: 2, wood: 1 }, needs: 'workshop', tech: 'counterweight', desc: 'Schwere Wurfmaschine: trifft aus bis zu 5 Feldern präzise ein einziges Feld (kein Flächenschaden), aber nicht direkt daneben. Braucht Werkstatt und die Forschung Gegengewicht.' },

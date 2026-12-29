@@ -9,6 +9,7 @@ import { generateMap } from '../js/mapgen.js';
 import { MAP_SIZES, BIOMES, UNITS, buildingYield, START_BONUS, citySlots, FACTION_ORDER, buildingName, buildingDesc, upText, boostCost, BOOST_ADD } from '../js/data.js';
 import { mulberry32 } from '../js/rng.js';
 import { createDefenseGame, waveUnits } from '../js/defense.js';
+import { createBossGame, bossUnit, openPortals, fireArea, BOSS } from '../js/boss.js';
 import { BOTS, BOT_ORDER } from './bots.mjs';
 
 let fails = 0;
@@ -523,6 +524,92 @@ for (const ai of [5, 6]) {
 
 // 1.53: im Klangstil „Klassisch“ sind nur die ausgesuchten Aufnahmen frei
 check(Object.keys(SAMPLE_FX).filter((k) => SAMPLE_FX[k].ok).join() === 'turnend,cityup', 'ausgesuchte Aufnahmen: nur Zug beenden und Stadtausbau');
+
+// Bosskampf: ganze Partien mit Bots ohne Regelfehler, dazu Karte, Portale, Heilung, Phasen, Sieg und Niederlage
+for (const diff of [0, 1, 2]) {
+  const s = createBossGame({ seed: 4000 + diff * 77, diff });
+  const geo = getGeo(s.cols, s.rows);
+  const cap = s.cities.find((c) => c.capital);
+  check(s.cities.filter((c) => c.capital).length === 1 && geo.dist(cap.idx, s.boss.lair) >= 9, `Bosskampf ${diff}: Höhle zu nah an der Hauptstadt`);
+  check(s.boss.portals.length === 2, `Bosskampf ${diff}: ${s.boss.portals.length} Portale`);
+  check(s.cities.every((c, i) => s.cityAt[c.idx] === i), `Bosskampf ${diff}: Städteverzeichnis falsch`);
+  s.players[0].params = BOTS.casual.params;
+  const rng = mulberry32(diff + 11);
+  let n = 0, strikes = 0;
+  while (!s.over && s.turn <= 40) {
+    const a = planAction(s, rng);
+    const ev = applyAction(s, a);
+    if (!ev) throw new Error('Bosskampf: ungültige Aktion ' + JSON.stringify(a));
+    strikes += ev.filter((e) => e.k === 'bossStrike').length;
+    if (++n > 40000) throw new Error('Bosskampf: zu viele Aktionen');
+  }
+  check(s.boss.awake && strikes > 0, `Bosskampf ${diff}: Boss bleibt untätig`);
+  check(new Set(s.units.map((u) => u.idx)).size === s.units.length, `Bosskampf ${diff}: zwei Einheiten auf einem Feld`);
+  check(s.units.every((u) => Number.isInteger(u.hp) && u.hp > 0), `Bosskampf ${diff}: Leben ungültig`);
+  check(JSON.stringify(cloneState(s).boss) === JSON.stringify(s.boss), `Bosskampf ${diff}: Klonen`);
+}
+{
+  let two = 0;
+  for (let k = 0; k < 12; k++) if (createBossGame({ seed: 100 + k, diff: 1 }).boss.portals.length === 2) two++;
+  check(two === 12, `Bosskampf: nur ${two} von 12 Karten mit zwei Portalen`);
+  const s = createBossGame({ seed: 5, diff: 1 });
+  const geo = getGeo(s.cols, s.rows);
+  const b = s.boss, boss = bossUnit(s);
+  const rider = s.units.find((u) => u.type === 'rider');
+  check(!openPortals(s, rider).length, 'Bosskampf: Portal ohne Besetzung offen');
+  const guard = s.units.find((u) => u.type === 'defender');
+  guard.idx = b.portals[0];
+  const cap = s.cities.find((c) => c.capital).idx;
+  const spots = geo.within(cap, 2).filter((j) => !s.units.some((u) => u.idx === j));
+  const more = [1, 2].map((k) => spawnUnit(s, 'warrior', 0, spots[k], true));
+  check(!!applyAction(s, { type: 'portal', unitId: rider.id, portal: 0 }) && geo.dist(rider.idx, b.portals[0]) <= 2 && rider.moved, 'Bosskampf: Portalsprung geht nicht');
+  check(!!applyAction(s, { type: 'portal', unitId: more[0].id, portal: 0 }), 'Bosskampf: zweiter Sprung geht nicht');
+  check(!applyAction(s, { type: 'portal', unitId: more[1].id, portal: 0 }), `Bosskampf: mehr als ${BOSS.jumps} Sprünge je Runde`);
+  // Heilung: nur ohne Kampf und nie über die Phasengrenze
+  s.units = [boss];
+  const round = () => { s.current = 1; s.turn++; return applyAction(s, { type: 'boss' }); };
+  b.phase = 2; b.hit = true; boss.hp = b.last = 900;
+  round();
+  check(boss.hp === 900, 'Bosskampf: heilt nach einem Kampf');
+  round();
+  check(boss.hp === 975, `Bosskampf: Heilung 5 % (${boss.hp})`);
+  round();
+  check(boss.hp === 1000, `Bosskampf: heilt in die vorige Phase (${boss.hp})`);
+  // Ankündigung trifft erst in der nächsten Runde, wer ausweicht, bleibt heil
+  b.awake = false; b.warn = null; b.phase = 1; b.hit = false; boss.hp = b.last = b.max;
+  const ring = geo.within(boss.idx, 2).filter((j) => geo.dist(j, boss.idx) === 2);
+  const w = spawnUnit(s, 'warrior', 0, ring[0], true);
+  round();
+  check(b.warn?.kind === 'quake' && b.warn.area.includes(ring[0]) && w.hp === 10, 'Bosskampf: Erdbeben nicht angekündigt');
+  w.idx = cap;
+  const ev = round();
+  check(ev.some((e) => e.k === 'bossStrike' && !e.hits.length) && w.hp === 10, 'Bosskampf: Ausweichen klappt nicht');
+  const f = fireArea(s, boss.idx, geo.nb[boss.idx][0]);
+  check(f.area.length >= f.line.length && !f.area.includes(boss.idx), 'Bosskampf: Feuerwalze falsch');
+  // Phasen und Sieg über normale Angriffe, Statistik je Einheitentyp
+  s.units = [boss];
+  const k = spawnUnit(s, 'knight', 0, geo.nb[boss.idx].find((j) => s.cityAt[j] < 0), true);
+  s.current = 0;
+  boss.hp = b.last = 1001;
+  applyAction(s, { type: 'attack', unitId: k.id, targetId: boss.id });
+  check(b.phase === 2 && b.dealt.knight > 0 && b.hit, 'Bosskampf: Phase 2 oder Statistik fehlt');
+  boss.hp = b.last = 1; k.hp = 15; k.attacked = false;
+  if (!s.units.includes(k)) s.units.push(k);
+  applyAction(s, { type: 'attack', unitId: k.id, targetId: boss.id });
+  check(s.over?.winner === 0, 'Bosskampf: kein Sieg nach dem Tod des Bosses');
+  // Niederlage: neben der Hauptstadt fällt jede Runde eine Stufe
+  const s2 = createBossGame({ seed: 6, diff: 0 });
+  const b2 = bossUnit(s2), c2 = s2.cities.find((c) => c.capital), g2 = getGeo(s2.cols, s2.rows);
+  s2.units = [b2]; c2.level = 2; s2.boss.awake = true;
+  b2.idx = g2.within(c2.idx, 2).find((j) => g2.dist(j, c2.idx) === 2);
+  s2.current = 1;
+  applyAction(s2, { type: 'boss' });
+  check(c2.level === 1 && !s2.over, 'Bosskampf: Hauptstadt verliert keine Stufe');
+  s2.turn++;
+  applyAction(s2, { type: 'boss' });
+  check(s2.over?.winner === 1, 'Bosskampf: keine Niederlage trotz zerstörter Hauptstadt');
+  console.log('Bosskampf: Regeln in Ordnung');
+}
 
 let games = 0;
 for (const size of Object.keys(MAP_SIZES)) {

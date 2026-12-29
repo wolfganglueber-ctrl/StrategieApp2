@@ -16,6 +16,11 @@ export const AI_INCOME_BONUS = { 4: 0.1, 5: 0.25, 6: 0.45 }; // per Spieler-Bot-
 
 // Spielmodus-Erweiterungen: die Burgverteidigung (defense.js) hängt sich hier ein, wenn state.defense gesetzt ist
 export const modeHooks = {};
+// Dasselbe für den Bosskampf (boss.js, wenn state.boss gesetzt ist)
+export const bossHooks = {};
+function hooksOf(state) {
+  return state.defense ? modeHooks : state.boss ? bossHooks : null;
+}
 // Höchste Stufe der Einzel-Verbesserungen (Burgverteidigung: 5)
 export function boostMax(state) {
   return state.defense ? 5 : 3;
@@ -120,7 +125,7 @@ export function factionOf(state, pid) {
 export function roleOf(type) {
   if (type === 'catapult' || type === 'trebuchet') return 'siege';
   if (type === 'archer') return 'ranged';
-  if (type === 'mage' || type === 'basilisk' || type === 'dragon') return 'magic';
+  if (type === 'mage' || type === 'basilisk' || type === 'dragon' || type === 'boss') return 'magic';
   return 'melee';
 }
 // Name einer Einheit im Volk ihres Besitzers
@@ -194,7 +199,7 @@ export function statsOf(state, u) {
   if (hasPerk(u, 'tough')) st.hp = ceilMul(st.hp, 1.25);
   if (hasPerk(u, 'shieldwall')) st.def += 15;
   if (hasPerk(u, 'swift')) st.move++;
-  if (state.defense && modeHooks.mods) modeHooks.mods(state, u, st); // Karten der Burgverteidigung
+  hooksOf(state)?.mods?.(state, u, st); // Karten der Burgverteidigung, Werte des Bosses
   st.move = Math.min(st.move, moveCap(u.type));
   // Einzel-Verbesserungen dieser einen Einheit
   if (u.boost) {
@@ -222,7 +227,7 @@ export function hasSkill(u, k) {
 }
 
 export function canPetrify(t) {
-  return !isStructure(t) && t.type !== 'troll' && t.type !== 'giant' && t.type !== 'dragon' && !t.stone;
+  return !isStructure(t) && t.type !== 'troll' && t.type !== 'giant' && t.type !== 'dragon' && t.type !== 'boss' && !t.stone;
 }
 
 export function hasPerk(u, p) {
@@ -340,7 +345,7 @@ export function splashOf(u) {
 
 // Erfahrung sammeln; bei Rangaufstieg wachsen die Lebenspunkte mit
 export function gainXp(state, u, n, ev) {
-  if (isStructure(u) || !state.units.includes(u)) return;
+  if (isStructure(u) || u.type === 'boss' || !state.units.includes(u)) return;
   u.xp = (u.xp || 0) + n;
   while ((u.rank || 1) < MAX_RANK && u.xp >= rankXpNeed(state, (u.rank || 1) + 1)) rankUp(state, u, ev);
 }
@@ -825,7 +830,7 @@ export function startTurn(state) {
   const ev = [];
   const pid = state.current;
   const geo = geoOf(state);
-  if (state.defense && modeHooks.turnStart) ev.push(...modeHooks.turnStart(state, pid));
+  if (hooksOf(state)?.turnStart) ev.push(...hooksOf(state).turnStart(state, pid));
   // Fluch dieses Spielers endet
   for (const u of state.units) if (u.curse === pid) delete u.curse;
   // Eroberung: Einheiten, die eine gegnerische Runde auf fremden Städten überstanden haben
@@ -833,7 +838,7 @@ export function startTurn(state) {
     if (u.owner !== pid) continue;
     const c = cityOn(state, u.idx);
     if (c && c.owner !== pid) {
-      if (state.defense && modeHooks.capture && modeHooks.capture(state, c, pid, ev)) continue;
+      if (hooksOf(state)?.capture?.(state, c, pid, ev)) continue;
       const old = c.owner;
       c.owner = pid;
       ev.push({ k: 'capture', idx: c.idx, pid, from: old });
@@ -874,7 +879,7 @@ export function startTurn(state) {
     state.burns = state.burns.filter((b) => b.owner !== pid);
     for (const b of state.burns) {
       for (const u of state.units.filter((x) => x.owner === pid && b.tiles.includes(x.idx))) {
-        const dmg = STORM.burnBase + Math.ceil(statsOf(state, u).hp * STORM.burnPct);
+        const dmg = STORM.burnBase + Math.ceil((u.type === 'boss' ? UNITS.dragon.hp : statsOf(state, u).hp) * STORM.burnPct);
         const snap = snapshotUnit(u);
         u.hp -= dmg;
         const killed = u.hp <= 0;
@@ -906,7 +911,7 @@ export function startTurn(state) {
     if (u.owner !== pid) continue;
     const max = statsOf(state, u).hp;
     const always = (hasPerk(u, 'tough') ? 2 : 0) + (hasSkill(u, 'regen') ? Math.ceil(max / 10) : 0) + (u.kind === 'bulwark' ? 2 : 0)
-      + (!isStructure(u) ? factionOf(state, pid).regen || 0 : 0); // Drachenmenschen: Feuerhaut
+      + (!isStructure(u) && u.type !== 'boss' ? factionOf(state, pid).regen || 0 : 0); // Drachenmenschen: Feuerhaut
     if (always && u.hp < max) {
       const h = Math.min(max - u.hp, always);
       u.hp += h;
@@ -1070,11 +1075,11 @@ function applySplash(state, att, idx, dmg, from) {
 // Führt eine Aktion aus und gibt Ereignisse für Animationen zurück. Ungültige Aktionen → null.
 export function applyAction(state, a) {
   const ev = applyActionCore(state, a);
-  if (ev && state.defense && modeHooks.afterAction) ev.push(...modeHooks.afterAction(state));
+  if (ev && hooksOf(state)?.afterAction) ev.push(...hooksOf(state).afterAction(state, ev));
   return ev;
 }
 
-function applyActionCore(state, a) {
+export function applyActionCore(state, a) {
   if (state.over) return null;
   const pid = state.current;
   const player = state.players[pid];
@@ -1114,7 +1119,7 @@ function applyActionCore(state, a) {
         state.stats.kills[pid]++;
         state.stats.losses[t.owner]++;
         // Nahkämpfer rücken nach – außer sie stehen in einer Stadt (dann halten sie sie)
-        if (UNITS[u.type].range === 1 && !sweep && !isStructure(u) && !cityOn(state, u.idx) && !castleBlocked(state, t.idx, pid)) {
+        if (UNITS[u.type].range === 1 && !sweep && !isStructure(u) && u.type !== 'boss' && !cityOn(state, u.idx) && !castleBlocked(state, t.idx, pid)) {
           e.advance = t.idx;
           u.idx = t.idx;
           u.walked = true;
@@ -1471,6 +1476,9 @@ function applyActionCore(state, a) {
     }
     case 'card':
       return state.defense && modeHooks.card ? modeHooks.card(state, a) : null;
+    case 'boss':
+    case 'portal':
+      return state.boss && bossHooks.action ? bossHooks.action(state, a) : null;
     default:
       return null;
   }

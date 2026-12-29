@@ -58,14 +58,14 @@ function buildContext(state, pid, P) {
   const mine = state.units.filter((u) => u.owner === pid);
   const ownCities = state.cities.filter((c) => c.owner === pid);
   // Schonfrist auf niedrigen Stufen: Menschen werden anfangs nicht angegriffen (nur wer eigenen Städten zu nahe kommt)
-  const calm = !state.defense && state.turn <= (P.calm || 0);
+  const calm = !state.defense && !state.boss && state.turn <= (P.calm || 0);
   const spared = (owner) => calm && owner >= 0 && state.players[owner]?.human;
   const nearOwn = (idx) => ownCities.some((c) => geo.dist(c.idx, idx) <= 2);
   const enemies = state.units.filter((u) => u.owner !== pid && (!vis || vis[u.idx]) && (!spared(u.owner) || nearOwn(u.idx)));
   // Leichte Stufen sammeln nur bis zu einer Obergrenze neutrale Dörfer ein (Gegner greifen sie nach der Schonfrist trotzdem an)
   const full = ownCities.length >= (P.maxCities ?? 99);
   // Burgverteidigung: die Angreifer wollen nur die Städte des Spielers (vor allem die Burg)
-  const targetCities = state.defense && pid === 1 ? state.cities.filter((c) => c.owner === 0) : state.cities.filter((c) => c.owner !== pid && !spared(c.owner) && !(full && c.owner < 0));
+  const targetCities = (state.defense || state.boss) && pid === 1 ? state.cities.filter((c) => c.owner === 0) : state.cities.filter((c) => c.owner !== pid && !spared(c.owner) && !(full && c.owner < 0));
 
   // Teure Felder nur einmal pro Zug berechnen
   if (memory.ctxKey !== memory.key + (calm ? 'c' : '') + (full ? 'f' : '')) {
@@ -670,6 +670,8 @@ export function planAction(state, rng = Math.random) {
     memory.checked = new Set();
     memory.econ = 0;
   }
+  // Bosskampf: erst der Boss selbst (boss.js), danach seine Diener
+  if (state.boss && pid === 1 && state.boss.done !== state.turn && state.units.some((u) => u.type === 'boss')) return { type: 'boss' };
   const ctx = buildContext(state, pid, P);
 
   // 5 Trolle beisammen und 50 Mana: zum Riesentroll verschmelzen
