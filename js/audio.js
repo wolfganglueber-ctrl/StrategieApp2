@@ -1,11 +1,12 @@
 // Klänge: Kampf, Runde, Bauen und Eroberung aus echten Aufnahmen (samples.js), alles andere wird per Web Audio
-// im Browser erzeugt. Standard ist „Klassisch“ (alles erzeugt),
-// die Aufnahmen kommen nur mit Einstellung „Klangstil“ → Echte Aufnahmen. Umgebung (Meer, Bach, Wind, Wald, Stadt) passt sich
+// im Browser erzeugt. Standard ist „Klassisch“ (alles erzeugt,
+// außer den einzeln ausgesuchten Aufnahmen mit ok: true), die übrigen Aufnahmen kommen nur mit Einstellung „Klangstil“ → Echte Aufnahmen. Umgebung (Meer, Bach, Wind, Wald, Stadt) passt sich
 // dem sichtbaren Kartenausschnitt an, Effekte begleiten Bewegung, Kampf und Ereignisse.
 
 import { SAMPLES } from './samples.js';
 
-// Effekt → Aufnahmen (mehrere = Varianten im Wechsel). gain: Lautstärke, fix: Tonhöhe nicht variieren (Musik)
+// Effekt → Aufnahmen (mehrere = Varianten im Wechsel). gain: Lautstärke, fix: Tonhöhe nicht variieren,
+// ok: von Wolfgang einzeln ausgesucht, spielt auch im Klangstil „Klassisch“
 export const SAMPLE_FX = {
   clash: { files: ['clash1', 'clash2', 'clash3', 'clash4'], gain: 0.42 },
   hit: { files: ['hit1', 'hit2'], gain: 0.45 },
@@ -20,13 +21,11 @@ export const SAMPLE_FX = {
   hammer: { files: ['hammer'], gain: 0.42 },
   turnstart: { files: ['turnstart'], gain: 0.42, fix: true },
   turnend: { files: ['turnend'], gain: 0.42, fix: true },
-  cityup1: { files: ['ausbau1'], gain: 0.42, fix: true },
-  cityup2: { files: ['ausbau2'], gain: 0.42, fix: true },
-  cityup3: { files: ['ausbau3'], gain: 0.42, fix: true },
+  cityup: { files: ['zimmermann'], gain: 0.36, fix: true, ok: true },
   capture: { files: ['erobert'], gain: 0.45, fix: true },
 };
 // Klassischer Ersatz für Effekte, die es früher nicht einzeln gab
-const CLASSIC_FX = { cityup1: 'fanfare', cityup2: 'fanfare', cityup3: 'fanfare', capture: 'horn' };
+const CLASSIC_FX = { cityup: 'fanfare', capture: 'horn' };
 
 class SoundEngine {
   constructor() {
@@ -163,7 +162,7 @@ class SoundEngine {
   // Spielt eine Aufnahme; false, wenn es keine gibt (dann klassischer Klang)
   playSample(name, t, pan, v) {
     const fx = SAMPLE_FX[name];
-    if (!fx || this.classic) return false;
+    if (!fx || (this.classic && !fx.ok)) return false;
     const i = (this.turn[name] ?? Math.floor(Math.random() * fx.files.length)) % fx.files.length;
     const buf = this.buffers.get(fx.files[i]);
     if (!buf) return false;

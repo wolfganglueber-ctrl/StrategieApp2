@@ -1599,7 +1599,7 @@ async function playEvent(ev, f, isAI, pan = true) {
     case 'upgrade':
       if (!ev.tower) R.invalidate(true, ev.idx);
       R.ring(ev.idx, '#fde047', 600 * f);
-      if (f > 0) sound.play(ev.tower ? 'hammer' : ev.level >= 5 ? 'cityup3' : ev.level >= 3 ? 'cityup2' : 'cityup1', { pan: panOf(ev.idx), vol: isAI ? 0.5 : 1 });
+      if (f > 0) sound.play(ev.tower ? 'hammer' : 'cityup', { pan: panOf(ev.idx), vol: isAI ? 0.5 : 1 });
       R.floatText(ev.idx, ev.tower ? `Turm Stufe ${ev.level}` : CITY_NAMES[ev.level], '#fde047', 1000 * f);
       await pause(isAI ? 300 : 150);
       break;

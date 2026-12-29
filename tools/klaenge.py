@@ -137,10 +137,23 @@ m=Mix(4.6); m.s('gate-2',0,.5,.8,dur=.8).s('impactPlank_medium_004',.0,.7,.6).s(
 note(m,'horn','A3',.35,.22,.9,-.3,rel=.15); note(m,'trombone','A2',.35,.22,.7,.3,rel=.15); note(m,'horn','A3',.62,.12,.8,-.3,rel=.12); note(m,'trombone','A2',.62,.12,.6,.3,rel=.12)
 chord(m,.85,1.5,.66,top=top,rel=.9); m.s('bd:fff_1',.85,1,wet=.6).s('t:timpani/B2',.85,.8,2**(-9/12),wet=.6).s('t:cymbal/crash1',.85,.28,hi=9500,dur=2.5).s('crowd-1',.7,.35,start=8.5,dur=2.8,atk=.4)
 finish(m,'erobert',.21,room=2.5,end=4.2)
+# --- Einzeln ausgesuchte Klänge
+def nagel(m,t,g=1,r=1,pan=0,metall=1):
+    """Ein Hammerschlag auf einen Nagel im Balken: Holzkörper, dumpfer Stoß, kurzer Metallklick"""
+    m.s('hammer-1',t,1.0*g,r,pan=pan,wet=.2).s('hammer-2',t,.7*g,.95*r,pan=pan,wet=.2).s('impactWood_medium_002',t,.45*g,.95*r,pan=pan,wet=.2)
+    m.s('hammer-4',t,.30*g*metall,.9*r,hi=8500,dur=.09,pan=pan,wet=.15).s('impactMetal_medium_003',t,.16*g*metall,1.25*r,lo=800,dur=.07,pan=pan,wet=.15)
+def saege(m,t,dur,g=1,r=1,pan=0,start=0):
+    """Handsäge durch Holz: echte Sägezüge, Rumpeln weg, damit das Kratzen der Zähne vorn steht"""
+    m.s('sawing-1',t,1.5*g,r,lo=260,hi=9000,dur=dur,start=start,pan=pan,wet=.15)
+    m.s('sawing-1',t,.5*g,r,lo=1800,start=start,dur=dur,pan=pan,wet=.15)
+# 1 Zimmermann: ein Mann sägt, dann drei kräftige Schläge
+rng=np.random.default_rng(5); m=Mix(3); saege(m,0,1.05,.9,1.05,-.15); [nagel(m,t,g,r,.15) for t,g,r in((1.0,.85,1),(1.27,.95,1.03),(1.53,1.1,.97))]; finish(m,'zimmermann',.17,stereo=True,room=.7,dark=5500)
 # --- js/samples.js schreiben (Kopfzeilen der bestehenden Datei bleiben)
 import base64
 js=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../js/samples.js'); head=open(js).read().split('export const')[0]
 with open(js,'w') as o:
     o.write(head+'export const SAMPLES = {\n')
-    for f in sorted(glob.glob(OUT+'/*.mp3')): o.write(f"  {os.path.basename(f)[:-4]}: '{base64.b64encode(open(f,'rb').read()).decode()}',\n")
+    for f in sorted(glob.glob(OUT+'/*.mp3')):
+        if 'ausbau' in f: continue  # Orchesterfassungen, abgelöst durch zimmermann
+        o.write(f"  {os.path.basename(f)[:-4]}: '{base64.b64encode(open(f,'rb').read()).decode()}',\n")
     o.write('};\n')
