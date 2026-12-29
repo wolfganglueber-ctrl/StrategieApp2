@@ -8,6 +8,9 @@ Beende die Sitzung sauber:
    - „Offene Aufgaben“: meine Wünsche aus dieser Sitzung, die noch nicht erledigt sind, plus bekannte Probleme. Bereits erledigte Punkte entfernen.
    - „Nächster Schritt“: der sinnvollste nächste Schritt in einem Satz.
 3. Committe alle Änderungen mit einer aussagekräftigen deutschen Commit-Nachricht und pushe auf den aktuellen Branch.
+   Danach den Hauptzweig nachziehen (Wolfgang hat das dauerhaft erlaubt), damit neue Sitzungen auf dem neuesten Stand starten:
+   `git fetch origin claude/strategy-game-app-c4z13v`, dann `git push origin HEAD:claude/strategy-game-app-c4z13v`.
+   Nur bei grünen Tests und niemals mit `--force`. Wird der Push abgelehnt, sag es mir, statt etwas zu überschreiben.
 4. Aktualisiere den Spiel-Link (steht in CLAUDE.md): `npm run build:artifact`, dann mit dem Artifact-Tool
    zuerst `action: "read"` mit dieser `url`, danach `dist/hexkrone-artifact.html` mit derselben `url` veröffentlichen.
    Niemals ein neues Artefakt anlegen. Falls das nicht klappt, sag es mir deutlich.
