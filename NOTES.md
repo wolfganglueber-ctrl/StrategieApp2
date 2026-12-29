@@ -2,6 +2,8 @@
 Spiel-Link: https://claude.ai/artifact/DSHgsarxYi3z7aj65QHMEA (wird bei /fertig aktualisiert)
 
 Version 1.58 (package.json 1.5.8, Branch `claude/lucid-heisenberg-5aleyd`, baut auf `claude/elegant-bell-682siy` auf), Name **KnightyKnight** (intern weiter `hexkrone`), spielbar im Browser/als PWA.
+- Spielmodi: Kampagne, Burgverteidigung (30 Wellen), **Bosskampf** gegen den Urdrachen (1.56–1.58: drei Phasen, rote Felder eine Runde vorher, zieht ab Runde 15 los, 2 Stadtstufen je Angriff), Freies Spiel. Nebel-Schalter gilt für alle Modi ab dem nächsten neuen Spiel.
+- KI-Stufen 5/6 verteidigen bedrohte Städte früh (1.49). Klänge: alte Klänge als Standard, neu nur Heerhorn (Zug beenden) und Sägen (Stadtausbau).
 - Hexkarte (Wiese, Wald, Hügel, Gebirge, See, Lehm), 5 Kartengrößen (Riesig, Gewaltig, Kolossal, Gigantisch, Episch), 5 Landschaften, Karten-Code, Nebel; Städte immer mit ≥ 4 freien Feldern Abstand, Regler „Siedlungsdichte“ 0–100 % (Abstand 8 … 4 freie Felder, Anzahl nach Fläche); Kampagne mit 50 Leveln, Freies Spiel, 10 Speicherplätze, Rückgängig.
 - Wirtschaft: Felder im inneren Ring liefern immer, äußerer Ring je Rohstoff mit Bauernhof/Holzfäller/Mine/Kelterei; 5 Stadtstufen (×1 … ×5, Ausbau 32/8/8 … 74/29/29, Bauplätze 2/3/4/5/6 – Mauer, Türme, Wirtschaft zählen nicht; Versorgung 3/5/7/9/11); Pflug/Sägewerk/Bergbau +50 %; Wiese bearbeiten; Mana aus Traubenhainen/Turm der Weisen.
 - Kampf ohne verborgene Formel: Schaden = Angriff × (100 % − Verteidigung je Angriffsart), unabhängig vom Leben; Durchschlag; feste Zuschläge (Stadt/Mauer/Burg, Rang, Aura); kein Flankenbonus mehr (0.95); Gegenschläge höchstens 2 pro Runde (Trolle 3); Heilung nur durch Zauberer und Einzel-Verbesserungen.
@@ -226,12 +228,8 @@ Startwerte und Kampfformel (Commit e094f32, 16.10.) stammen aus dem Vorbild *The
 - Angebot offen: Schwingenfeld (Drache blockiert ein zweites Feld) und freie Schüsse von Schützen/Türmen beim Feuersturm.
 - Ideen von früher: Marschbefehl (automatisches Ziehen über mehrere Runden); Balancing Troll (in Städten mit Mauer sehr zäh) und KI-Heilen (selten genutzt).
 
-- **ERLEDIGT in 1.56: Modus „Bosskampf“ (Wolfgangs Entscheidungen 29.12.):** eigener Knopf unter „Burgverteidigung“, nur Mensch gegen Boss, Leben Leicht 800 / Normal 1500 / Schwer 2500 (Startwerte). Sieg: Boss tot, Niederlage: Hauptstadt zerstört.
-  - Verhalten: bleibt in der Höhle, bis er angegriffen wird oder Runde 20 beginnt, dann zieht er langsam los und zerstört Städte.
-  - (in 1.58 wieder entfernt) Nachschub: 2 Portalsteine nahe der Höhle; mit eigener Einheit besetzt springen je Runde 2 Einheiten aus der Hauptstadt dorthin; fällt die Einheit, ist das Portal zu.
-  - Heilung: nur nach einer ganzen Runde ohne Angriff 5 %, nie zurück in die vorige Phase.
-  - Phasen mit angekündigten roten Feldern (eine Runde vorher): 1 Erdbeben (Umkreis 2), 2 unter ⅔ Feuerwalze (Reihe), 3 unter ⅓ Ruf (Diener) und Wut. Lebensleiste oben, am Ende Statistik Schaden/Verluste je Einheitentyp.
-  - Aussehen: Urdrache (erst Bild zeigen, dann einbauen). Umsetzung über `modeHooks` wie defense.js.
+- **Rückmeldung abwarten (1.56–1.58, Bosskampf):** Passen Leben (800/1500/2500), Startrunde 15, Tempo (2 Felder) und 2 Stadtstufen je Angriff? Stellschrauben: `BOSS` und `BOSS_DIFFS` in js/boss.js. Bekannt: Eine Hauptstadt bis Stufe 2 fällt beim ersten Angriff; steht ständig eine Einheit neben ihm, bleibt er stehen und kämpft.
+- Bosskampf-Ideen (nicht zugesagt): Boss in Kampagne oder Freiem Spiel, weitere Bosse.
 - **Brainstorming Schutzgott und Bosse (29.12., NOCH NICHT umsetzen, Wolfgang entscheidet erst):**
   - Schutzgott (Anführer, steht nicht auf der Karte, kämpft nicht): Knopf mit Porträt; eigene Währung „Gunst“ (je Runde, durch Siege, Eroberungen, Tempel); 1 Wunder je Runde; steigt auf (Stufe 1–10, je Stufe 1 aus 2 wählen); drei Wege Segen (eigene stärken), Fluch (Gegner schwächen), Schöpfung (Wirtschaft/Gelände); großes Wunder ab Stufe 10. Wirkung nur in der Nähe eigener Einheiten/Städte. KI bekommt auch einen Gott.
   - Bosse: Angriffe werden eine Runde vorher als rote Felder angekündigt; 3 Phasen, Schaden endet je Runde an der Phasengrenze; Schwachstelle/Diener; Belohnung Relikt. Varianten: Weltboss am Ende jeder Kampagnenwelt, neutraler Wächter im Freien Spiel (Schalter), erwachender Weltboss, Bosse der Burgverteidigung.
@@ -245,7 +243,7 @@ Startwerte und Kampfformel (Commit e094f32, 16.10.) stammen aus dem Vorbild *The
 4. Völker-Baustile erst später (vorerst einheitlich).
 Vergleichsbild heute: `scratchpad/staedte.mjs` rendert Stufe 1–5 (Dorf, mit Mauer, Hauptstadt) über `import('/js/art.js')`.
 
-**In einem Satz:** Städte-Plan Schritt 2 (wachsende Burg der Hauptstadt, Holzburg → Königsburg) mit Bildern im Chat vorschlagen.
+**In einem Satz:** Rückmeldung zum Bosskampf holen und Leben/Tempo nachstellen, danach Städte-Plan Schritt 2 (wachsende Burg der Hauptstadt, Holzburg → Königsburg) mit Bildern im Chat vorschlagen.
 
 Stand 1.58 fertig: neue Sitzung auf Branch `claude/lucid-heisenberg-5aleyd` fortsetzen, zuerst Rückmeldung zu 1.41–1.58 (vor allem Bosskampf: Leben, Tempo) abfragen, dann Hauptstadt-Burg vorschlagen. Älter – Stand 1.40: Wolfgang hat in dieser Sitzung noch nicht gewählt, womit es weitergeht (Vorschlag: Hauptstadt-Burg). Älter – Stand 1.29 (Städte nach Stufen, Mauer ohne Türme; Bedienung: Einheitenknöpfe verrutschen nicht, Türme/Wälle nacheinander setzen; Siedlungen selbst gründen: Kreis mit Abstand 5 zu eigenen Städten, eine je Runde, ältere Gebiete bleiben, steigende Kosten). Wolfgang probiert den Modus aus und gibt Rückmeldung. Danach Tierbeine nach dem Wolf-Vorbild auf Pferd, Greif und Raptor übertragen oder Spielthemen (Magier-Besonderheiten, Burgverteidigung Schritt 2).
 
