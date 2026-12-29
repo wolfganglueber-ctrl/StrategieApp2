@@ -1,5 +1,6 @@
 // Klänge: Kampf, Runde, Bauen und Eroberung aus echten Aufnahmen (samples.js), alles andere wird per Web Audio
-// im Browser erzeugt. Die alten erzeugten Kampf- und Rundenklänge bleiben erhalten (Einstellung „Klangstil“ → Klassisch). Umgebung (Meer, Bach, Wind, Wald, Stadt) passt sich
+// im Browser erzeugt. Standard ist „Klassisch“ (alles erzeugt),
+// die Aufnahmen kommen nur mit Einstellung „Klangstil“ → Echte Aufnahmen. Umgebung (Meer, Bach, Wind, Wald, Stadt) passt sich
 // dem sichtbaren Kartenausschnitt an, Effekte begleiten Bewegung, Kampf und Ereignisse.
 
 import { SAMPLES } from './samples.js';
@@ -34,7 +35,7 @@ class SoundEngine {
     this.ambLevel = 0.6;
     this.mix = { ocean: 0, brook: 0, wind: 0.2, forest: 0, city: 0 };
     this.next = {};
-    this.classic = false; // true: alte, erzeugte Klänge
+    this.classic = true; // alte, erzeugte Klänge (Standard)
     this.buffers = new Map();
     this.turn = {};
     this.last = {};

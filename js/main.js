@@ -1525,7 +1525,7 @@ applyPanelSize();
 window.addEventListener('resize', applyPanelSize);
 
 function applySoundSettings() {
-  sound.setOptions({ sfx: settings.sound, ambience: settings.ambience, classic: settings.soundStyle === 'classic' });
+  sound.setOptions({ sfx: settings.sound, ambience: settings.ambience, classic: settings.soundStyle !== 'new' });
 }
 // Audio darf erst nach einer Berührung starten
 const unlockAudio = () => { sound.unlock(); applySoundSettings(); updateAmbience(); };
@@ -2613,7 +2613,7 @@ function openSettings(onClose) {
     el('label', {}, 'Geräusche (Kampf, Bewegung, Ereignisse)'),
     seg([[true, 'An'], [false, 'Aus']], settings.sound, (v) => { settings.sound = v; store.saveSettings(settings); applySoundSettings(); }),
     el('label', {}, 'Klangstil (Kampf, Runde, Bauen)'),
-    seg([['real', 'Echte Aufnahmen'], ['classic', 'Klassisch']], settings.soundStyle, (v) => { settings.soundStyle = v; store.saveSettings(settings); applySoundSettings(); sound.play('clash'); }),
+    seg([['classic', 'Klassisch'], ['new', 'Echte Aufnahmen']], settings.soundStyle === 'new' ? 'new' : 'classic', (v) => { settings.soundStyle = v; store.saveSettings(settings); applySoundSettings(); sound.play('clash'); }),
     el('label', {}, 'Umgebung (Meer, Wind, Wald, Stadt)'),
     seg([[0, 'Aus'], [0.3, 'Leise'], [0.6, 'Normal'], [1, 'Laut']], settings.ambience, (v) => { settings.ambience = v; store.saveSettings(settings); applySoundSettings(); }),
     el('label', {}, 'Größe der Menüs unten (Stadt, Einheit)'),
