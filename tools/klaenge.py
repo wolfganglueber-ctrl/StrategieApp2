@@ -148,6 +148,8 @@ def saege(m,t,dur,g=1,r=1,pan=0,start=0):
     m.s('sawing-1',t,.5*g,r,lo=1800,start=start,dur=dur,pan=pan,wet=.15)
 # 1 Zimmermann: ein Mann sägt, dann drei kräftige Schläge
 rng=np.random.default_rng(5); m=Mix(3); saege(m,0,1.05,.9,1.05,-.15); [nagel(m,t,g,r,.15) for t,g,r in((1.0,.85,1),(1.27,.95,1.03),(1.53,1.1,.97))]; m.b=np.array([filt(q,None,1000) for q in m.b]); m.w=np.array([filt(q,None,900) for q in m.w]); finish(m,'zimmermann',.17,stereo=True,room=.7,dark=5500)
+# Stadtausbau: nur die Handsäge, etwas gedämpft
+rng=np.random.default_rng(5); m=Mix(2.6); saege(m,0,None,.9,1.03,start=.3); m.b=np.array([filt(q,None,2200) for q in m.b]); finish(m,'saege',.17,stereo=True,room=.7,dark=4000)
 def trommel(m,t,g=1,r=1,gross=False):
     """Große Kriegstrommel: mehrere Trommler schlagen fast gleichzeitig"""
     for i,(n,a,p) in enumerate([('bd:fff_1',1,-.3),('bd:ff_1',.7,.35),('drum-3',.6,-.1),('drum-2',.4,.2)]): m.s(n,t+i*.007,a*g,r*(1,.94,.85,.8)[i],pan=p,wet=.45)
@@ -167,6 +169,6 @@ js=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../js/samples.js'); 
 with open(js,'w') as o:
     o.write(head+'export const SAMPLES = {\n')
     for f in sorted(glob.glob(OUT+'/*.mp3')):
-        if 'ausbau' in f or 'turnend' in f: continue  # frühere Fassungen, abgelöst durch zimmermann und heerhorn
+        if re.search('ausbau|turnend|zimmermann',f): continue  # frühere Fassungen, abgelöst durch saege und heerhorn
         o.write(f"  {os.path.basename(f)[:-4]}: '{base64.b64encode(open(f,'rb').read()).decode()}',\n")
     o.write('};\n')

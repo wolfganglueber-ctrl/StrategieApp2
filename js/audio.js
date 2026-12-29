@@ -20,8 +20,8 @@ export const SAMPLE_FX = {
   breath: { files: ['breath'], gain: 0.42 },
   hammer: { files: ['hammer'], gain: 0.42 },
   turnstart: { files: ['turnstart'], gain: 0.42, fix: true },
-  turnend: { files: ['heerhorn'], gain: 0.42, fix: true, ok: true },
-  cityup: { files: ['zimmermann'], gain: 0.22, fix: true, ok: true },
+  turnend: { files: ['heerhorn'], gain: 0.2, fix: true, ok: true },
+  cityup: { files: ['saege'], gain: 0.22, fix: true, ok: true },
   capture: { files: ['erobert'], gain: 0.45, fix: true },
 };
 // Klassischer Ersatz für Effekte, die es früher nicht einzeln gab
