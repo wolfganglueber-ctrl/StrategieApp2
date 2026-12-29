@@ -521,8 +521,8 @@ for (const ai of [5, 6]) {
   for (const f of Object.keys(SAMPLES)) check(used.includes(f), `Aufnahme ${f} wird nicht benutzt`);
 }
 
-// 1.52: im Klangstil „Klassisch“ sind nur die ausgesuchten Aufnahmen frei
-check(Object.keys(SAMPLE_FX).filter((k) => SAMPLE_FX[k].ok).join() === 'cityup', 'ausgesuchte Aufnahmen: nur Stadtausbau');
+// 1.53: im Klangstil „Klassisch“ sind nur die ausgesuchten Aufnahmen frei
+check(Object.keys(SAMPLE_FX).filter((k) => SAMPLE_FX[k].ok).join() === 'turnend,cityup', 'ausgesuchte Aufnahmen: nur Zug beenden und Stadtausbau');
 
 let games = 0;
 for (const size of Object.keys(MAP_SIZES)) {

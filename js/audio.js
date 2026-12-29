@@ -20,8 +20,8 @@ export const SAMPLE_FX = {
   breath: { files: ['breath'], gain: 0.42 },
   hammer: { files: ['hammer'], gain: 0.42 },
   turnstart: { files: ['turnstart'], gain: 0.42, fix: true },
-  turnend: { files: ['turnend'], gain: 0.42, fix: true },
-  cityup: { files: ['zimmermann'], gain: 0.36, fix: true, ok: true },
+  turnend: { files: ['heerhorn'], gain: 0.42, fix: true, ok: true },
+  cityup: { files: ['zimmermann'], gain: 0.22, fix: true, ok: true },
   capture: { files: ['erobert'], gain: 0.45, fix: true },
 };
 // Klassischer Ersatz für Effekte, die es früher nicht einzeln gab
@@ -176,9 +176,7 @@ class SoundEngine {
     g.gain.value = fx.gain * v;
     src.connect(g).connect(this.out(this.fx, fx.fix ? pan * 0.3 : pan));
     src.start(t);
-    // Rundenbeginn löst den Ausklang des Rundenendes ab
     if (name === 'turnend') this.endGain = g;
-    else if (name === 'turnstart' && this.endGain) { this.endGain.gain.setTargetAtTime(0, t, 0.12); this.endGain = null; }
     return true;
   }
 
@@ -468,6 +466,8 @@ class SoundEngine {
     const pan = opts.pan || 0;
     const v = opts.vol ?? 1;
     const d = this.fx;
+    // Rundenbeginn löst den Ausklang des Rundenendes ab
+    if (name === 'turnstart' && this.endGain) { this.endGain.gain.setTargetAtTime(0, t, 0.15); this.endGain = null; }
     if (this.playSample(name, t, pan, v)) return;
     name = CLASSIC_FX[name] || name;
     switch (name) {

@@ -147,13 +147,26 @@ def saege(m,t,dur,g=1,r=1,pan=0,start=0):
     m.s('sawing-1',t,1.5*g,r,lo=260,hi=9000,dur=dur,start=start,pan=pan,wet=.15)
     m.s('sawing-1',t,.5*g,r,lo=1800,start=start,dur=dur,pan=pan,wet=.15)
 # 1 Zimmermann: ein Mann sägt, dann drei kräftige Schläge
-rng=np.random.default_rng(5); m=Mix(3); saege(m,0,1.05,.9,1.05,-.15); [nagel(m,t,g,r,.15) for t,g,r in((1.0,.85,1),(1.27,.95,1.03),(1.53,1.1,.97))]; finish(m,'zimmermann',.17,stereo=True,room=.7,dark=5500)
+rng=np.random.default_rng(5); m=Mix(3); saege(m,0,1.05,.9,1.05,-.15); [nagel(m,t,g,r,.15) for t,g,r in((1.0,.85,1),(1.27,.95,1.03),(1.53,1.1,.97))]; m.b=np.array([filt(q,None,1000) for q in m.b]); m.w=np.array([filt(q,None,900) for q in m.w]); finish(m,'zimmermann',.17,stereo=True,room=.7,dark=5500)
+def trommel(m,t,g=1,r=1,gross=False):
+    """Große Kriegstrommel: mehrere Trommler schlagen fast gleichzeitig"""
+    for i,(n,a,p) in enumerate([('bd:fff_1',1,-.3),('bd:ff_1',.7,.35),('drum-3',.6,-.1),('drum-2',.4,.2)]): m.s(n,t+i*.007,a*g,r*(1,.94,.85,.8)[i],pan=p,wet=.45)
+    m.s('t:timpani/F2',t,.5*g,r,wet=.5)
+    if gross: m.s('cine:drum-massive',t,.8*g,dur=2,wet=.4).s('cine:slam-big',t,.35*g,dur=1.4,wet=.3)
+def horn(m,t,dur,g,tief,quint=None,rel=.8):
+    """Mehrere Heerhörner im Einklang, leicht versetzt und verstimmt wie echte Bläser"""
+    for i,(ins,p) in enumerate([('horn',-.4),('trombone',.35),('tuba',0),('horn',.15)]): note(m,ins,tief,t+i*.018,dur,g*(1,.85,.9,.7)[i],p,wet=.6,rel=rel,atk=.05)
+    if quint:
+        for i,(ins,p) in enumerate([('horn',-.2),('trombone',.5)]): note(m,ins,quint,t+.02+i*.02,dur,g*.7,p,wet=.6,rel=rel,atk=.05)
+# Zug beenden: großer Trommelschlag, darüber tiefe Heerhörner
+rng=np.random.default_rng(5); hall(.7,5500); hall(2.4,3800); m=Mix(3.6)  # gleicher Hall wie in der ausgesuchten Hörprobe
+trommel(m,0,.8,.95,True); horn(m,.12,1.7,1,'D2','A2'); m.s('t:timpaniRoll/Fs2',.1,.3,2**(-4/12),dur=1.6,atk=.3,wet=.5); finish(m,'heerhorn',.19,stereo=True,room=2.4,dark=3800,end=3.2)
 # --- js/samples.js schreiben (Kopfzeilen der bestehenden Datei bleiben)
 import base64
 js=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../js/samples.js'); head=open(js).read().split('export const')[0]
 with open(js,'w') as o:
     o.write(head+'export const SAMPLES = {\n')
     for f in sorted(glob.glob(OUT+'/*.mp3')):
-        if 'ausbau' in f: continue  # Orchesterfassungen, abgelöst durch zimmermann
+        if 'ausbau' in f or 'turnend' in f: continue  # frühere Fassungen, abgelöst durch zimmermann und heerhorn
         o.write(f"  {os.path.basename(f)[:-4]}: '{base64.b64encode(open(f,'rb').read()).decode()}',\n")
     o.write('};\n')
