@@ -25,7 +25,7 @@ const WORLDS = [
   },
 ];
 
-const PAR_BASE = { S: 14, M: 20, L: 26, XL: 32, XXL: 38, XXXL: 44, EPIC: 70 };
+const PAR_BASE = { S: 14, M: 20, L: 26, XL: 32, XXL: 38, XXXL: 44, GIGA: 56, EPIC: 70 };
 
 let cache = null;
 export function getLevels() {

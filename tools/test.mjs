@@ -487,13 +487,22 @@ console.log('Spieler-Bots ohne Regelfehler');
   check(applyAction(s, { type: 'heal', unitId: m.id, targetId: t.id }) && t.hp === 23 && o.hp === 1 + Math.ceil(max / 2), `Flächenheilung 50 % (${t.hp}, ${o.hp} von ${max})`);
 }
 
+// 1.47: Gigantisch in jeder Landschaft, auch mit voller Siedlungsdichte
+for (const biome of Object.keys(BIOMES)) {
+  const { cols, rows } = MAP_SIZES.GIGA;
+  const s = createGame({ seed: 1471, cols, rows, biome, villageDensity: 0, density: 1, players: Array.from({ length: 4 }, () => ({ ai: 3 })) });
+  const lg = getGeo(cols, rows);
+  check(s.cities.filter((c) => c.capital).length === 4 && s.cities.length > 20, `Gigantisch ${biome}: zu wenige Städte (${s.cities.length})`);
+  check(s.cities.every((a) => s.cities.every((b) => a === b || lg.dist(a.idx, b.idx) >= 5)), `Gigantisch ${biome}: Abstand der Städte`);
+}
+
 let games = 0;
 for (const size of Object.keys(MAP_SIZES)) {
   for (const players of [2, 3, 4]) {
-    for (const biome of size === 'EPIC' ? ['mixed'] : Object.keys(BIOMES)) {
+    for (const biome of size === 'EPIC' ? ['mixed'] : size === 'GIGA' ? ['mixed', 'islands'] : Object.keys(BIOMES)) {
       const seed = games * 977 + 13;
       const s = createGame({ seed, cols: MAP_SIZES[size].cols, rows: MAP_SIZES[size].rows, biome, players: Array.from({ length: players }, (_, i) => ({ ai: 1 + ((i + games) % 5), faction: FACTION_ORDER[(i + games) % 4] })) });
-      playOut(s, mulberry32(seed), { EPIC: 12, XXXL: 20, XXL: 25, XL: 25 }[size] || 40);
+      playOut(s, mulberry32(seed), { EPIC: 12, GIGA: 15, XXXL: 20, XXL: 25, XL: 25 }[size] || 40);
       games++;
     }
   }

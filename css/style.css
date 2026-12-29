@@ -162,6 +162,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .seg button.active { background: var(--primary); color: #1c1203; border-color: #fcd34d; }
 /* Volkswahl: zwei Knöpfe pro Zeile, damit „Drachenmenschen“ auch am Handy passt */
 #segFaction button, #campFaction button { flex: 1 1 40%; }
+/* Kartengröße: drei Knöpfe in der ersten Zeile, zwei in der zweiten */
+#segSize button { flex: 1 1 30%; }
 /* Volkswahl in der Kampagne */
 .camp-faction { padding: 0 14px 8px; }
 .camp-faction label { display: block; font-size: 13px; color: var(--muted, #b8b2a6); margin-bottom: 4px; }

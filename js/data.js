@@ -630,6 +630,7 @@ export const MAP_SIZES = {
   XL: { name: 'Riesig', cols: 16, rows: 21 },
   XXL: { name: 'Gewaltig', cols: 19, rows: 25 },
   XXXL: { name: 'Kolossal', cols: 22, rows: 29 },
+  GIGA: { name: 'Gigantisch', cols: 31, rows: 41 },
   EPIC: { name: 'Episch', cols: 44, rows: 58 },
 };
 
