@@ -434,7 +434,8 @@ console.log(`50 Level erzeugt (${Date.now() - t0} ms)`);
 
 // Burgverteidigung: Wellen, Beute, Karten, Stufe 5; der Verteidiger wird hier von der KI gespielt
 for (const diff of [0, 1, 2]) {
-  const s = createDefenseGame({ seed: 900 + diff * 31, diff });
+  const s = createDefenseGame({ seed: 900 + diff * 31, diff, fog: diff === 1 });
+  check(s.fog === (diff === 1) && (!s.fog || s.explored[0].includes(0)), `Burgverteidigung ${diff}: Nebel falsch`);
   check(s.defense.gates.length >= 2, `Burgverteidigung ${diff}: zu wenige Tore (${s.defense.gates.length})`);
   s.players[0].ai = 5; // starke Verteidigung, damit der Regeltest bis zu den späteren Wellen kommt
   const rng = mulberry32(diff + 5);
@@ -527,7 +528,8 @@ check(Object.keys(SAMPLE_FX).filter((k) => SAMPLE_FX[k].ok).join() === 'turnend,
 
 // Bosskampf: ganze Partien mit Bots ohne Regelfehler, dazu Karte, Portale, Heilung, Phasen, Sieg und Niederlage
 for (const diff of [0, 1, 2]) {
-  const s = createBossGame({ seed: 4000 + diff * 77, diff });
+  const s = createBossGame({ seed: 4000 + diff * 77, diff, fog: diff === 1 });
+  check(s.fog === (diff === 1) && (!s.fog || !s.explored[0][s.boss.lair]), `Bosskampf ${diff}: Nebel falsch`);
   const geo = getGeo(s.cols, s.rows);
   const cap = s.cities.find((c) => c.capital);
   check(s.cities.filter((c) => c.capital).length === 1 && geo.dist(cap.idx, s.boss.lair) >= 9, `Bosskampf ${diff}: Höhle zu nah an der Hauptstadt`);

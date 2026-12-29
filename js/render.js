@@ -1653,9 +1653,11 @@ export class Renderer {
   drawBossGround(ctx, now) {
     const b = this.state.boss;
     const at = (i, fn) => { const c = this.center(i); ctx.save(); ctx.translate(c.x, c.y); fn(); ctx.restore(); };
-    at(b.lair, () => drawLair(ctx, HEX / 40));
+    // Im Nebel sind Höhle und Portale erst zu sehen, wenn sie erkundet sind (rote Felder immer)
+    const ex = this.overlay.fog?.explored;
+    if (!ex || ex[b.lair]) at(b.lair, () => drawLair(ctx, HEX / 40));
     if (b.warn) this.drawBossWarn(ctx, now, true);
-    for (const i of b.portals) at(i, () => drawPortal(ctx, HEX / 40, this.state.units.some((u) => u.idx === i && u.owner === 0), now));
+    for (const i of b.portals) if (!ex || ex[i]) at(i, () => drawPortal(ctx, HEX / 40, this.state.units.some((u) => u.idx === i && u.owner === 0), now));
   }
 
   // Burgverteidigung: Tor am Kartenrand, aus dem die Wellen kommen (rotes Glühen, Torbogen mit Fallgitter)

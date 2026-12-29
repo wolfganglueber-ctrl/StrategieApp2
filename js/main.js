@@ -143,7 +143,7 @@ function defenseFactions() {
 
 function startDefense(diff) {
   const { faction, enemy } = defenseFactions();
-  S = createDefenseGame({ seed: (Math.random() * 2 ** 31) >>> 0, diff, faction, enemy });
+  S = createDefenseGame({ seed: (Math.random() * 2 ** 31) >>> 0, diff, faction, enemy, fog: !!settings.fog });
   S.meta = { mode: 'defense', diff };
   enterGame();
   toast('🏰 Halte die Burg! Alle 2 Runden kommt eine Welle aus den roten Toren.', 4000);
@@ -170,7 +170,7 @@ function openDefenseMenu() {
 // Bosskampf: ein Mensch gegen den Urdrachen
 function startBoss(diff) {
   const f = settings.bossFaction;
-  S = createBossGame({ seed: (Math.random() * 2 ** 31) >>> 0, diff, faction: FACTIONS[f] ? f : FACTION_ORDER[0] });
+  S = createBossGame({ seed: (Math.random() * 2 ** 31) >>> 0, diff, faction: FACTIONS[f] ? f : FACTION_ORDER[0], fog: !!settings.fog });
   S.meta = { mode: 'boss', diff };
   enterGame();
   toast(`🐲 Der Urdrache schläft am anderen Ende der Karte. Spätestens in Runde ${BOSS.wakeTurn} zieht er los!`, 5000);
@@ -193,7 +193,7 @@ function bossBar() {
   const held = portalsHeld(S);
   const info = [!u ? '🏆 Besiegt' : b.warn ? `⚠️ ${b.warn.kind === 'fire' ? 'Feuerwalze' : 'Erdbeben'} kommt!` : b.awake ? '🔥 Wach' : `💤 In der Höhle bis Runde ${BOSS.wakeTurn}`,
     held ? `🌀 ${held} offen (${jumpsLeft(S)}×)` : '🌀 zu'];
-  return el('div', { class: 'boss-bar', title: 'Zum Boss springen', onclick: () => { const x = bossUnit(S); if (x) R.ensureVisible(x.idx); } },
+  return el('div', { class: 'boss-bar', title: 'Zum Boss springen', onclick: () => { const x = bossUnit(S); if (!x) return; if (curVis && !curVis[x.idx]) toast('🌫️ Der Urdrache ist im Nebel.'); else R.ensureVisible(x.idx); } },
     el('div', { class: 'boss-top' }, el('b', {}, '🐲 Urdrache'), el('span', {}, `Phase ${b.phase}/3`), el('span', { class: 'boss-hp' }, `${hp} / ${b.max}`)),
     el('div', { class: 'boss-track' }, el('div', { class: 'boss-fill', style: `width:${pct}%` }), el('i', { style: 'left:33.33%' }), el('i', { style: 'left:66.66%' })),
     el('div', { class: 'boss-info' + (b.warn ? ' warn' : '') }, info.join(' · ')));
@@ -1444,7 +1444,11 @@ async function play(events, f, isAI) {
 function aiEventView(ev, f) {
   const hid = humanId();
   const vis = S.fog ? visibility(S, hid) : null;
-  if (S.boss && ev.k.startsWith('boss')) return { f: Math.max(f, 0.6), pan: true };
+  if (S.boss && ev.k.startsWith('boss')) {
+    // Im Nebel nur zeigen, was man sieht (oder was die eigenen Städte trifft)
+    const area = ev.area || (ev.k === 'bossWarn' ? S.boss.warn?.area : null);
+    return { f: Math.max(f, 0.6), pan: !vis || ev.k === 'bossCity' || ev.k === 'bossPhase' || !!vis[ev.idx] || !!area?.some((j) => vis[j]) };
+  }
   const idx = ev.k === 'move' ? ev.path[ev.path.length - 1] : ev.k === 'attack' ? ev.def.idx : ev.idx;
   if (idx == null) return { f, pan: false };
   const important = (ev.k === 'attack' && (ev.def.owner === hid || ev.att.owner === hid)) || (ev.k === 'capture' && ev.from === hid);
@@ -1584,6 +1588,14 @@ window.addEventListener('pointerdown', unlockAudio, { capture: true });
 window.addEventListener('keydown', unlockAudio, { capture: true });
 
 async function playEvent(ev, f, isAI, pan = true) {
+  // Boss im Nebel: nur das Erwachen wird gemeldet, ohne seinen Ort zu verraten
+  if (!pan && ev.k.startsWith('boss')) {
+    if (ev.k !== 'bossWake') return;
+    sound.play('roar', { vol: 0.6 });
+    showBanner('🐲 Der Urdrache ist erwacht und zieht los!', PLAYER_COLORS[1].main);
+    await sleep(1500 * f);
+    return;
+  }
   if (isAI && !pan) isAI = 'quiet';
   const pause = (ms) => (ms * f > 0 ? sleep(ms * f) : Promise.resolve());
   switch (ev.k) {
@@ -2958,7 +2970,7 @@ function renderHelp() {
     <h3>Forschung 🔬</h3>
     <p>Oben rechts öffnest du den Entwicklungsbaum. Jede Forschung gilt für dein ganzes Reich: ${TECH_ORDER.map((t) => `${TECHS[t].icon} ${TECHS[t].name} (${TECHS[t].desc})`).join(', ')}.</p>
     <h3>Kartennebel</h3>
-    <p>Im Hauptmenü mit „🌫️ Nebel: An/Aus“ schaltbar (gilt für neue Spiele in Kampagne und Freiem Spiel): Du siehst nur, was deine Einheiten und Städte sehen. Bereits erkundete Gebiete bleiben sichtbar, aber gegnerische Einheiten darin nicht. Die KI unterliegt denselben Regeln.</p>
+    <p>Im Hauptmenü mit „🌫️ Nebel: An/Aus“ schaltbar (gilt für alle Modi, jeweils ab dem nächsten neuen Spiel: Kampagne, Burgverteidigung, Bosskampf und Freies Spiel). In der Burgverteidigung bleiben die roten Tore sichtbar, im Bosskampf die roten Felder: Du siehst nur, was deine Einheiten und Städte sehen. Bereits erkundete Gebiete bleiben sichtbar, aber gegnerische Einheiten darin nicht. Die KI unterliegt denselben Regeln.</p>
     <h3>Handel</h3>
     <p>Handeln kannst du erst mit einem <b>Markt</b> in einer deiner Städte (einer pro Reich genügt – in den anderen Städten ist er ausgegraut). Dann tippst du oben auf einen Rohstoff: 3 beliebige Rohstoffe gegen 1 anderen, mit der Forschung <b>Handelsgilde</b> 2 gegen 1.</p>
     <h3>Gelände</h3>
@@ -3022,13 +3034,13 @@ $('btnSkirmish').addEventListener('click', () => { renderSetup(); showScreen('sc
 $('btnHelp').addEventListener('click', () => { renderHelp(); showScreen('scrHelp'); });
 $('btnSettings').addEventListener('click', () => openSettings(() => { if (!$('scrLevels').classList.contains('hidden')) renderLevels(); }));
 $('btnLoad').addEventListener('click', () => openSlots('load'));
-// Kartennebel: ein Schalter für Kampagne und Freies Spiel (gilt für neue Spiele)
+// Kartennebel: ein Schalter für alle Modi (gilt für neue Spiele)
 function updateFogBtn() { $('btnFog').textContent = `🌫️ Nebel: ${settings.fog ? 'An' : 'Aus'}`; $('btnFog').classList.toggle('primary', !!settings.fog); }
 $('btnFog').addEventListener('click', () => {
   settings.fog = !settings.fog;
   store.saveSettings(settings);
   updateFogBtn();
-  toast(settings.fog ? '🌫️ Nebel an: Du siehst nur, was deine Einheiten und Städte sehen (gilt für neue Spiele).' : 'Nebel aus.', 3000);
+  toast(settings.fog ? '🌫️ Nebel an: Du siehst nur, was deine Einheiten und Städte sehen (gilt für alle Modi ab dem nächsten neuen Spiel).' : 'Nebel aus.', 3000);
 });
 updateFogBtn();
 $('btnContinue').addEventListener('click', () => {

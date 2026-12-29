@@ -3,7 +3,7 @@
 // Sieg: Boss tot. Niederlage: Hauptstadt zerstört. Nachschub: zwei Portalsteine nahe der Höhle.
 import { UNITS, MAP_SIZES, TERRAIN } from './data.js';
 import {
-  createGame, bossHooks, spawnUnit, geoOf, buildOcc, statsOf, applyActionCore, computeCombat, defenseVs, hitDamage, snapshotUnit, getMoves, pathTo, canMove,
+  createGame, bossHooks, spawnUnit, geoOf, buildOcc, statsOf, applyActionCore, computeCombat, defenseVs, hitDamage, snapshotUnit, getMoves, pathTo, canMove, updateExplored,
 } from './game.js';
 import { bfsDistances } from './mapgen.js';
 
@@ -23,11 +23,11 @@ export const BOSS_DIFFS = [
 ];
 export const BOSS_PHASES = [null, 'Erdbeben', 'Feuerwalze', 'Ruf und Wut'];
 
-export function createBossGame({ seed, diff = 1, faction }) {
+export function createBossGame({ seed, diff = 1, faction, fog = false }) {
   const size = MAP_SIZES.XL;
   const D = BOSS_DIFFS[diff] || BOSS_DIFFS[1];
   const state = createGame({
-    seed, cols: size.cols, rows: size.rows, biome: 'mixed', villageDensity: 0, density: 0.8,
+    seed, cols: size.cols, rows: size.rows, biome: 'mixed', villageDensity: 0, density: 0.8, fog,
     players: [{ human: true, faction }, { ai: 3, name: 'Urdrache', faction: 'dragonkin' }],
   });
   // Die zweite Hauptstadt des Kartengenerators wird zur Höhle: weit weg vom Spieler und auf dem Landweg erreichbar
@@ -109,6 +109,7 @@ function jump(state, a) {
   u.moved = u.walked = u.acted = true;
   u.sentry = false;
   b.jumped = { turn: state.turn, n: b.jumped.turn === state.turn ? b.jumped.n + 1 : 1 };
+  updateExplored(state);
   return [{ k: 'portal', id: u.id, from, idx: u.idx }];
 }
 

@@ -22,11 +22,11 @@ export const DEFENSE_DIFFS = [
 const WAVE_UNITS = [['warrior', 1], ['archer', 2], ['rider', 4], ['knight', 8], ['catapult', 10], ['griffin', 13], ['basilisk', 16], ['trebuchet', 18], ['troll', 22]];
 const BOSSES = { 10: ['troll'], 20: ['dragon'], 30: ['dragon', 'troll', 'troll'] };
 
-export function createDefenseGame({ seed, diff = 1, faction, enemy }) {
+export function createDefenseGame({ seed, diff = 1, faction, enemy, fog = false }) {
   const size = MAP_SIZES.XL;
   const D = DEFENSE_DIFFS[diff] || DEFENSE_DIFFS[1];
   const state = createGame({
-    seed, cols: size.cols, rows: size.rows, biome: 'mixed', villageDensity: 30, mapPlayers: 1,
+    seed, cols: size.cols, rows: size.rows, biome: 'mixed', villageDensity: 30, mapPlayers: 1, fog,
     players: [{ human: true, faction }, { ai: D.ai, name: 'Angreifer', faction: enemy }],
   });
   state.players[0].res = { ...DEFENSE.start };
