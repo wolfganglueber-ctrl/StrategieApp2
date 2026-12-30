@@ -22,13 +22,13 @@ export function godPortrait(id) {
  <radialGradient id="${id}b" cy=".42"><stop stop-color="#fff0b0"/><stop offset=".55" stop-color="#d99a34"/><stop offset="1" stop-color="#4d3218"/></radialGradient>
  ${godGrad(id + 'g', '#fff0a8', '#b8791c')}${godGrad(id + 'm', '#f6f9fd', '#7f8fa6')}${godGrad(id + 'w', '#ffffff', '#c3cede')}
  <filter id="${id}f" x="-1" y="-2" width="3" height="5"><feGaussianBlur stdDeviation="4"/></filter><clipPath id="${id}c"><circle cx="120" cy="120" r="106"/></clipPath></defs>
-<g clip-path="url(#${id}c)"><rect width="240" height="240" fill="url(#${id}b)"/>${godRays()}<circle cx="120" cy="100" r="64" fill="#fffbe6" opacity=".55"/>${godPlate(id)}${godWings(id)}
+<g clip-path="url(#${id}c)"><rect width="240" height="240" fill="url(#${id}b)"/>${godRays()}<g transform="translate(120 121) scale(1.3) translate(-120 -106)"><circle cx="120" cy="100" r="64" fill="#fffbe6" opacity=".55"/>${godPlate(id)}${godWings(id)}
  <path d="M80 92Q80 42 120 38Q160 42 160 92L156 146Q142 166 120 174Q98 166 84 146Z" fill="url(#${id}m)" stroke="${GOD_INK}" stroke-width="2.6"/>
  <path d="M140 44Q160 56 160 92L156 146Q142 166 120 174Q142 140 146 96Q148 62 140 44Z" fill="#33415a" opacity=".28"/>
  <path d="M90 74Q94 54 110 48" stroke="#fff" stroke-width="5" opacity=".85" fill="none" stroke-linecap="round"/>
  <g filter="url(#${id}f)"><path d="M86 90L114 97V107L88 102ZM154 90L126 97V107L152 102Z" fill="#ffdf6a"/></g>
  <path d="M85 88L115 96V108L87 103ZM155 88L125 96V108L153 103Z" fill="#2a1a08" stroke="${GOD_INK}" stroke-width="2"/><path d="M89 93L113 99V104L90 100ZM151 93L127 99V104L150 100Z" fill="#fff3b8"/>
  <path d="M114 38Q120 34 126 38V82L156 78L157 88L126 97V172L120 175L114 172V97L83 88L84 78L114 82Z" fill="url(#${id}g)" stroke="${GOD_INK}" stroke-width="2.2" stroke-linejoin="round"/>
- ${[[98,120],[98,130],[98,140],[106,125],[106,135],[106,145]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2" fill="#1d2636"/><circle cx="${240-x}" cy="${y}" r="2" fill="#1d2636"/>`).join('')}</g>
+ ${[[98,120],[98,130],[98,140],[106,125],[106,135],[106,145]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2" fill="#1d2636"/><circle cx="${240-x}" cy="${y}" r="2" fill="#1d2636"/>`).join('')}</g></g>
 <circle cx="120" cy="120" r="109" fill="none" stroke="${GOD_INK}" stroke-width="16"/><circle cx="120" cy="120" r="109" fill="none" stroke="url(#${id}g)" stroke-width="11"/></svg>`;
 }

@@ -220,6 +220,8 @@ function restartGame() {
 }
 
 function enterGame() {
+  // Freie Spiele von vor 1.59 bekommen den Schutzgott nachträglich (neue Spiele haben den Schalter)
+  if (S.meta?.mode === 'skirmish' && S.config && S.config.god === undefined) { S.config.god = true; S.god = { ready: {}, last: {} }; }
   for (const s of SCREENS) $(s).classList.add('hidden');
   $('hud').classList.remove('hidden');
   backdropShown = false;
@@ -1407,15 +1409,15 @@ async function onEndTurn() {
 // ---------------------------------------------------------------- Schutzgott
 $('godFace').innerHTML = godPortrait('godBtn');
 
-// Knopf rechts über dem Menü: golden = Wunder möglich, grau mit Zahl = Runden bis zum nächsten Wunder
+// Porträt unten rechts: golden = Wunder möglich, grau mit Zahl = Runden bis zum nächsten Wunder
 function updateGodButton() {
   const b = $('btnGod'), pid = humanId();
-  const show = hasGod(S, pid) && !S.over && humanTurn() && sel.cityIdx == null && sel.placeTower == null && sel.terraform == null && sel.found == null && !sel.god && !sel.magic;
+  const show = hasGod(S, pid) && !S.over;
   b.classList.toggle('hidden', !show);
   if (!show) return;
   const wait = godNext(S, pid);
   b.classList.toggle('waiting', wait > 0);
-  b.disabled = busy;
+  b.disabled = busy || !humanTurn();
   $('godWait').textContent = wait || '';
   b.title = wait ? `Schutzgott: nächstes Wunder in ${wait} Runde${wait === 1 ? '' : 'n'}` : 'Schutzgott: Wunder wirken';
 }
@@ -2987,7 +2989,7 @@ function renderHelp() {
     <p>Du allein gegen den Urdrachen. Er bleibt in seiner Höhle am anderen Ende der Karte, bis du ihn angreifst oder Runde ${BOSS.wakeTurn} beginnt. Dann zieht er 2 Felder je Runde los und brennt deine Städte nieder: jeder Angriff kostet eine Stadt ${BOSS.burn} Stufen, Dörfer und Siedlungen bis Stufe ${BOSS.burn} sind sofort zerstört. Ist die Hauptstadt zerstört, hast du verloren; stirbt er, gewinnst du.</p>
     <p><b>Rote Felder</b> zeigen eine Runde vorher, wo er zuschlägt. Phase 1: Erdbeben (alles bis 2 Felder um ihn). Phase 2 (unter zwei Drittel Leben): dazu Feuerwalze, eine lange breite Reihe. Phase 3 (unter einem Drittel): er ruft alle ${BOSS.callEvery} Runden Diener und schlägt ein Drittel härter zu. Er heilt sich nur nach einer ganzen Runde ohne Kampf (5 %), nie zurück in die vorige Phase.</p>
     <h3>⚔️ Schutzgott</h3>
-    <p>Im Freien Spiel (Schalter vor dem Start) steht dir der ${GOD.name} bei. Er steht nicht auf der Karte: Tippe rechts über dem Menü auf sein Bild, wähle ein Wunder und dann ein markiertes Ziel. Wunder kosten nichts, aber es geht höchstens eines je Runde, und jedes braucht danach seine eigene Pause. Flüche wirken nur bis ${GOD.reach} Felder um deine Einheiten und Städte. Computergegner haben ihn ab Stufe ${GOD.aiLevel}.</p>
+    <p>Im Freien Spiel (Schalter vor dem Start) steht dir der ${GOD.name} bei. Er steht nicht auf der Karte: Tippe unten rechts auf sein Bild, wähle ein Wunder und dann ein markiertes Ziel. Wunder kosten nichts, aber es geht höchstens eines je Runde, und jedes braucht danach seine eigene Pause. Flüche wirken nur bis ${GOD.reach} Felder um deine Einheiten und Städte. Computergegner haben ihn ab Stufe ${GOD.aiLevel}.</p>
     ${WONDER_ORDER.map((w) => `<p><b>${WONDERS[w].icon} ${WONDERS[w].name}</b> (${WONDERS[w].way}, alle ${WONDERS[w].cd} Runden) – ${WONDERS[w].desc}.</p>`).join('')}
     <h3>Rohstoffe</h3>
     <p>Jede Stadt besitzt das Gebiet um sich herum (farbig umrandet). Jedes Feld darin liefert dir jede Runde einen Rohstoff:
