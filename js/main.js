@@ -1407,7 +1407,7 @@ async function onEndTurn() {
 }
 
 // ---------------------------------------------------------------- Schutzgott
-$('godFace').innerHTML = godPortrait('godBtn');
+$('godFace').innerHTML = godPortrait();
 
 // Porträt unten rechts: golden = Wunder möglich, grau mit Zahl = Runden bis zum nächsten Wunder
 function updateGodButton() {
@@ -1437,7 +1437,7 @@ function openGod() {
     el('span', { class: 'w-state' }, wait ? `noch ${wait} Rd.` : none ? 'kein Ziel' : used ? 'nächste Rd.' : `alle ${W.cd} Rd.`));
   });
   openClosable(
-    el('div', { class: 'god-head' }, el('span', { class: 'god-big', html: godPortrait('godMenu') }), el('div', {}, el('h2', {}, GOD.name), el('p', {}, used ? 'In dieser Runde hast du schon ein Wunder gewirkt.' : 'Wähle ein Wunder. Höchstens eines je Runde, kostenlos.'))),
+    el('div', { class: 'god-head' }, el('span', { class: 'god-big', html: godPortrait() }), el('div', {}, el('h2', {}, GOD.name), el('p', {}, used ? 'In dieser Runde hast du schon ein Wunder gewirkt.' : 'Wähle ein Wunder. Höchstens eines je Runde, kostenlos.'))),
     ...rows);
 }
 
