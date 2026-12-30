@@ -646,6 +646,49 @@ export class Renderer {
     }, delay);
   }
 
+  // Lichtstrahl von oben (Wunder des Schutzgotts)
+  godRay(idx, ms, color = '#fde68a') {
+    const c = this.center(idx);
+    this.addAnim(ms, null, (ctx, p) => {
+      const h = HEX * 6, w = HEX * (0.35 + 0.45 * Math.sin(Math.min(1, p * 2) * Math.PI / 2));
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.75 * Math.sin(p * Math.PI);
+      const g = ctx.createLinearGradient(0, c.y - h, 0, c.y);
+      g.addColorStop(0, 'rgba(255,255,255,0)');
+      g.addColorStop(1, color);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(c.x - w * 0.45, c.y - h);
+      ctx.lineTo(c.x + w * 0.45, c.y - h);
+      ctx.lineTo(c.x + w, c.y);
+      ctx.ellipse(c.x, c.y, w, w * 0.45, 0, 0, Math.PI);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    });
+  }
+
+  // Blitz vom Himmel
+  lightning(idx, ms) {
+    const c = this.center(idx), n = 9, h = HEX * 6;
+    const pts = Array.from({ length: n + 1 }, (_, k) => ({ x: c.x + (k === n ? 0 : (Math.random() - 0.5) * HEX * 0.9), y: c.y - h + (h * k) / n }));
+    this.addAnim(ms, null, (ctx, p) => {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = (1 - p) * (p > 0.25 && p < 0.4 ? 0.4 : 1);
+      ctx.lineJoin = ctx.lineCap = 'round';
+      ctx.beginPath();
+      pts.forEach((q, k) => (k ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)));
+      for (const [w, col] of [[0.34, 'rgba(96,165,250,0.35)'], [0.16, '#93c5fd'], [0.06, '#ffffff']]) {
+        ctx.lineWidth = HEX * w;
+        ctx.strokeStyle = col;
+        ctx.stroke();
+      }
+      ctx.restore();
+    });
+  }
+
   // Explosion: Lichtblitz, Brocken und Rauch
   explosion(idx, delay, size = 1) {
     const c = this.center(idx);

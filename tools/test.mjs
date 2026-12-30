@@ -10,6 +10,7 @@ import { MAP_SIZES, BIOMES, UNITS, buildingYield, START_BONUS, citySlots, FACTIO
 import { mulberry32 } from '../js/rng.js';
 import { createDefenseGame, waveUnits } from '../js/defense.js';
 import { createBossGame, bossUnit, fireArea, BOSS } from '../js/boss.js';
+import { GOD, WONDERS, WONDER_ORDER, hasGod, godWait, godNext, godTargets } from '../js/god.js';
 import { BOTS, BOT_ORDER } from './bots.mjs';
 
 let fails = 0;
@@ -67,6 +68,54 @@ const t0 = Date.now();
   check(founded > 0, 'KI gründet keine Siedlungen');
   check(!close, 'Eigene Siedlungen näher als 5 Felder');
   check(s.cities.every((c) => s.terrain[c.idx] !== 'mountain' && s.terrain[c.idx] !== 'water'), 'Siedlung auf Berg oder Wasser');
+}
+// Schutzgott: jedes Wunder, eines je Runde, Abklingzeit, nur mit Schalter und KI erst ab Stufe 4
+{
+  const mk = (god, ais = [3, 4]) => createGame({ seed: 21, cols: 16, rows: 21, biome: 'plains', god, players: [{ human: true }, ...ais.map((ai) => ({ ai }))] });
+  const off = mk(false);
+  check(!hasGod(off, 0) && !applyAction(off, { type: 'god', wonder: 'harvest', idx: off.cities.find((c) => c.owner === 0).idx }), 'Schutzgott ohne Schalter');
+  const s = mk(true);
+  const geo = getGeo(s.cols, s.rows);
+  check(hasGod(s, 0) && !hasGod(s, 1) && hasGod(s, 2), 'Schutzgott: KI erst ab Stufe 4');
+  const cap = s.cities.find((c) => c.owner === 0), me = s.units.find((u) => u.owner === 0), nb = s.units.find((u) => u.owner === 0 && u !== me);
+  nb.idx = geo.nb[me.idx].find((j) => s.cityAt[j] < 0 && !s.units.some((u) => u.idx === j));
+  const foe = spawnUnit(s, 'warrior', 1, geo.within(me.idx, 3).find((j) => geo.dist(j, me.idx) === 3 && s.cityAt[j] < 0 && !s.units.some((u) => u.idx === j)), true);
+  foe.hp = GOD.bolt + 3;
+  me.hp = 1; nb.hp = 2;
+  const cast = (wonder, idx, to) => { s.turn++; return applyAction(s, { type: 'god', wonder, idx, to }); };
+  check(cast('light', me.idx) && me.hp === Math.min(1 + GOD.heal, statsOf(s, me).hp) && nb.hp === Math.min(2 + GOD.heal, statsOf(s, nb).hp), 'Heiliges Licht');
+  check(!applyAction(s, { type: 'god', wonder: 'bolt', idx: foe.idx }), 'Schutzgott: zwei Wunder in einer Runde');
+  check(godWait(s, 0, 'light') === WONDERS.light.cd && godNext(s, 0) === 1, 'Schutzgott: Abklingzeit');
+  me.hp = 1;
+  check(!cast('light', me.idx), 'Schutzgott: Wunder trotz Abklingzeit');
+  const atk = statsOf(s, me).atk;
+  check(cast('song', me.idx) && statsOf(s, me).atk === Math.ceil(atk * (1 + GOD.song / 100) - 1e-9), 'Kampfeslied');
+  check(cast('stun', foe.idx) && foe.stone === 1, 'Lähmung');
+  check(cast('bolt', foe.idx) && foe.hp === 3, 'Blitzschlag');
+  const food = s.players[0].res.food, y = cityYield(s, s.cityAt[cap.idx]).food;
+  check(cast('harvest', cap.idx) && s.players[0].res.food === food + y, 'Reiche Ernte');
+  const f = godTargets(s, 0, 'land', 'hill')[0];
+  check(f != null && !applyAction(cloneState(s), { type: 'god', wonder: 'land', idx: f, to: 'water' }) && cast('land', f, 'hill') && s.terrain[f] === 'hill', 'Landwandel');
+  s.turn += WONDERS.bolt.cd;
+  check(cast('bolt', foe.idx) && !s.units.includes(foe), 'Blitzschlag besiegt');
+  applyAction(s, { type: 'end' });
+  check(statsOf(s, me).atk === atk, 'Kampfeslied endet nicht');
+  // KI nutzt die Wunder, auch im Nebel; Stufe 3 nie
+  const used = Object.fromEntries(WONDER_ORDER.map((w) => [w, 0]));
+  let low = 0;
+  for (const [seed, fog] of [[51, false], [52, true], [53, false]]) {
+    const g = createGame({ seed, cols: 16, rows: 21, biome: seed === 53 ? 'islands' : 'mixed', god: true, fog, players: [{ ai: 3 }, { ai: 4 }, { ai: 6 }] });
+    const rng = mulberry32(seed);
+    for (let n = 0; !g.over && g.turn <= 40; n++) {
+      const a = planAction(g, rng), pid = g.current;
+      if (!applyAction(g, a)) throw new Error('Ungültige Aktion ' + JSON.stringify(a));
+      if (n > 30000) throw new Error('Zu viele Aktionen');
+      if (a.type === 'god') { used[a.wonder]++; if (pid === 0) low++; }
+    }
+  }
+  console.log(`Schutzgott: Wunder der KI ${WONDER_ORDER.map((w) => `${WONDERS[w].name} ${used[w]}`).join(', ')}`);
+  check(low === 0, 'KI Stufe 3 wirkt Wunder');
+  check(WONDER_ORDER.every((w) => used[w] > 0), 'KI lässt Wunder ungenutzt');
 }
 // Reiche KI: Einzel-Verbesserungen, Greifenreiter, alle Werte ganzzahlig
 {

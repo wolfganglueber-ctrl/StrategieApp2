@@ -18,6 +18,8 @@ export const AI_INCOME_BONUS = { 4: 0.1, 5: 0.25, 6: 0.45 }; // per Spieler-Bot-
 export const modeHooks = {};
 // Dasselbe für den Bosskampf (boss.js, wenn state.boss gesetzt ist)
 export const bossHooks = {};
+// Schutzgott (god.js, wenn state.god gesetzt ist)
+export const godHooks = {};
 function hooksOf(state) {
   return state.defense ? modeHooks : state.boss ? bossHooks : null;
 }
@@ -62,6 +64,7 @@ export function createGame(config) {
     fog: !!config.fog,
     explored: {},
   };
+  if (config.god) state.god = { ready: {}, last: {} }; // je Spieler: Runde, ab der ein Wunder bereit ist, und Runde des letzten Wunders
   if (state.fog) {
     state.players.forEach((p) => { if (p.human) state.explored[p.id] = new Array(geo.n).fill(0); });
   }
@@ -212,6 +215,7 @@ export function statsOf(state, u) {
   if (u.type === 'archer') st.range = Math.min(st.range, ARCHER_MAX_RANGE); // Schützen höchstens 4 Felder weit
   // Wikinger (Berserker): unter halbem Leben stärker
   if (F.berserk && !UNITS[u.type].structure && u.hp * 2 < st.hp) st.atk += F.berserk;
+  if (u.song) st.atk *= 1.2; // Kampfeslied des Schutzgotts (GOD.song)
   st.atk = Math.ceil(st.atk - 1e-9);
   st.def = Math.ceil(st.def - 1e-9);
   st.hp = Math.ceil(st.hp - 1e-9);
@@ -1472,12 +1476,19 @@ export function applyActionCore(state, a) {
       const pre = a.volley === false ? [] : towerVolley(state, pid);
       // Ausgesetzter Zug ist vorbei: die Versteinerung löst sich
       for (const u of state.units) if (u.owner === pid) { u.stoneNow = false; u.ice = false; }
+      if (state.god) godHooks.endTurn?.(state, pid);
       return pre.concat(endTurn(state));
     }
     case 'card':
       return state.defense && modeHooks.card ? modeHooks.card(state, a) : null;
     case 'boss':
       return state.boss && bossHooks.action ? bossHooks.action(state, a) : null;
+    case 'god': {
+      const e = state.god && godHooks.action ? godHooks.action(state, a) : null;
+      if (!e) return null;
+      ev.push(...e);
+      break;
+    }
     default:
       return null;
   }

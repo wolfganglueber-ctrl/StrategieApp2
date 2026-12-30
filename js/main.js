@@ -12,6 +12,8 @@ import {
 import { planAction } from './ai.js';
 import { createDefenseGame, DEFENSE, DEFENSE_DIFFS, wavesInfo } from './defense.js';
 import { createBossGame, BOSS, BOSS_DIFFS, BOSS_PHASES, bossUnit } from './boss.js';
+import { GOD, WONDERS, WONDER_ORDER, LAND_KINDS, hasGod, godWait, godUsed, godNext, godTargets } from './god.js';
+import { godPortrait } from './godart.js';
 import { getGeo } from './hex.js';
 import { generateMap } from './mapgen.js';
 import {
@@ -119,7 +121,7 @@ function skirmishConfig(setup) {
     biome = keys[seedFromCode(code) % keys.length];
   }
   return {
-    seed: seedFromCode(code), cols: size.cols, rows: size.rows, biome, fog: !!settings.fog,
+    seed: seedFromCode(code), cols: size.cols, rows: size.rows, biome, fog: !!settings.fog, god: !!setup.god,
     villageDensity: 0, manualCities: !!setup.manualCities,
     density: (setup.density ?? 80) / 100,
     players: [{ human: true, faction: factionKey(setup.faction) }, ...Array.from({ length: setup.enemies }, (_, i) => ({ ai: setup.diff, faction: enemyFaction(setup, i) }))],
@@ -241,7 +243,7 @@ function saveGame() {
 
 // ---------------------------------------------------------------- Auswahl & Overlay
 function clearSel() {
-  sel = { unitId: null, cityIdx: null, infoIdx: null, placeTower: null, placeType: 'tower', group: null, magic: null, terraform: null, tfKind: 'forest', found: null };
+  sel = { unitId: null, cityIdx: null, infoIdx: null, placeTower: null, placeType: 'tower', group: null, magic: null, terraform: null, tfKind: 'forest', found: null, god: null, godTo: 'forest' };
 }
 
 // ---------------------------------------------------------------- Gruppen
@@ -554,6 +556,7 @@ function refresh() {
       for (const x of S.units) if (x.owner !== S.current && o.special.has(x.idx) && (!curVis || curVis[x.idx])) o.targets.set(x.idx, { idx: x.idx, dmg: Math.min(x.hp, stormDmgOf(u, x)), counter: 0, kill: stormDmgOf(u, x) >= x.hp, die: false });
     }
   }
+  if (sel.god && humanTurn()) o.special = new Set(godTargets(S, S.current, sel.god, sel.godTo));
   if (sel.cityIdx != null) o.cityIdx = sel.cityIdx;
   // Gelände umgestalten: helle Felder = aufforstbare Wiesen und rodbare Wälder der Stadt
   if (sel.terraform != null) {
@@ -602,6 +605,14 @@ function onTap(sx, sy) {
   if (!humanTurn()) return;
   const i = R.pick(sx, sy);
   if (i < 0) { clearSel(); refresh(); return; }
+  if (sel.god) {
+    const wonder = sel.god, to = sel.godTo;
+    if (!godTargets(S, S.current, wonder, to).includes(i)) { clearSel(); toast('Wunder abgebrochen.'); refresh(); return; }
+    clearSel();
+    if (wonder === 'bolt') vibrate(40);
+    act({ type: 'god', wonder, idx: i, ...(wonder === 'land' ? { to } : {}) }, { undoable: wonder !== 'bolt' });
+    return;
+  }
   if (sel.terraform != null) {
     const ci = sel.terraform;
     const terr = computeTerritory(S);
@@ -766,6 +777,7 @@ function unitNotes(u) {
     notes.push(`↩ Gegenschläge: ${left} von ${cm} übrig (wieder voll im nächsten eigenen Zug).`);
   }
   if (u.type === 'dragon') notes.push(stormWait(S, u) ? `🔥 Feuersturm wieder in ${stormWait(S, u)} Runden.` : '🔥 Feuersturm bereit.');
+  if (u.song) notes.push(`🎺 Kampfeslied: +${GOD.song} % Angriff bis zum Ende des Zuges.`);
   if (u.sentry) notes.push('💤 Hält Wache.');
   return notes.join(' ');
 }
@@ -846,7 +858,7 @@ let quickClosed = null; // dieser Tipp hat das Schnellmenü dieser Einheit gesch
 let quickSeen = new Set(); // in diesem Durchgang schon gezeigte Einheiten (für „nächste Einheit“)
 let quickLock = 0; // nach dem Weiterspringen kurz keine Käufe, damit ein Doppeltipp nicht die nächste Einheit trifft
 function openQuick(u, keepSeen = false) {
-  if (!humanTurn() || busy || u.owner !== S.current || !canBoost(u) || sel.placeTower != null || sel.found != null || sel.terraform != null || sel.magic) return false;
+  if (!humanTurn() || busy || u.owner !== S.current || !canBoost(u) || sel.placeTower != null || sel.found != null || sel.terraform != null || sel.magic || sel.god) return false;
   closeQuick();
   setHover(null);
   if (!keepSeen) quickSeen = new Set();
@@ -1392,6 +1404,41 @@ async function onEndTurn() {
   else { saveGame(); refresh(); }
 }
 
+// ---------------------------------------------------------------- Schutzgott
+$('godFace').innerHTML = godPortrait('godBtn');
+
+// Knopf rechts über dem Menü: golden = Wunder möglich, grau mit Zahl = Runden bis zum nächsten Wunder
+function updateGodButton() {
+  const b = $('btnGod'), pid = humanId();
+  const show = hasGod(S, pid) && !S.over && humanTurn() && sel.cityIdx == null && sel.placeTower == null && sel.terraform == null && sel.found == null && !sel.god && !sel.magic;
+  b.classList.toggle('hidden', !show);
+  if (!show) return;
+  const wait = godNext(S, pid);
+  b.classList.toggle('waiting', wait > 0);
+  b.disabled = busy;
+  $('godWait').textContent = wait || '';
+  b.title = wait ? `Schutzgott: nächstes Wunder in ${wait} Runde${wait === 1 ? '' : 'n'}` : 'Schutzgott: Wunder wirken';
+}
+
+function openGod() {
+  if (!S || busy || !humanTurn() || !hasGod(S, S.current)) return;
+  const pid = S.current, used = godUsed(S, pid);
+  const rows = WONDER_ORDER.map((w) => {
+    const W = WONDERS[w], wait = godWait(S, pid, w);
+    const none = !wait && !(w === 'land' ? LAND_KINDS : ['plain']).some((to) => godTargets(S, pid, w, to).length);
+    return el('button', {
+      class: 'wonder', disabled: used || wait > 0 || none,
+      onclick: () => { closeModal(); clearSel(); sel.god = w; refresh(); },
+    },
+    el('span', { class: 'w-icon' }, W.icon),
+    el('span', { class: 'w-text' }, el('b', {}, W.name), el('small', {}, W.desc)),
+    el('span', { class: 'w-state' }, wait ? `noch ${wait} Rd.` : none ? 'kein Ziel' : used ? 'nächste Rd.' : `alle ${W.cd} Rd.`));
+  });
+  openClosable(
+    el('div', { class: 'god-head' }, el('span', { class: 'god-big', html: godPortrait('godMenu') }), el('div', {}, el('h2', {}, GOD.name), el('p', {}, used ? 'In dieser Runde hast du schon ein Wunder gewirkt.' : 'Wähle ein Wunder. Höchstens eines je Runde, kostenlos.'))),
+    ...rows);
+}
+
 function speedFactor() {
   return settings.speed;
 }
@@ -1448,7 +1495,7 @@ function aiEventView(ev, f) {
   }
   const idx = ev.k === 'move' ? ev.path[ev.path.length - 1] : ev.k === 'attack' ? ev.def.idx : ev.idx;
   if (idx == null) return { f, pan: false };
-  const important = (ev.k === 'attack' && (ev.def.owner === hid || ev.att.owner === hid)) || (ev.k === 'capture' && ev.from === hid);
+  const important = (ev.k === 'attack' && (ev.def.owner === hid || ev.att.owner === hid)) || (ev.k === 'capture' && ev.from === hid) || (ev.k === 'god' && ev.to === hid);
   const seen = !vis || vis[idx] || (ev.k === 'move' && ev.path.some((j) => vis[j]));
   if (important && seen) return { f, pan: true };
   if (seen && R.isOnScreen(idx)) return { f, pan: false };
@@ -1795,6 +1842,28 @@ async function playEvent(ev, f, isAI, pan = true) {
       R.floatText(ev.idx, '💣 Berg gesprengt', '#fdba74', 1200 * Math.max(f, 0.6));
       await pause(isAI ? 300 : 180);
       break;
+    case 'god': {
+      const W = WONDERS[ev.wonder], mine = ev.pid === humanId();
+      if (ev.wonder === 'land') R.invalidate(true, ev.idx);
+      if (isAI === true && f > 0) await sleep(R.ensureVisible(ev.idx, 220 * f));
+      const bad = ev.wonder === 'bolt' || ev.wonder === 'stun';
+      const col = bad ? '#bfdbfe' : '#fde68a';
+      if (f > 0) {
+        if (R.fx) {
+          if (ev.wonder === 'bolt') { R.lightning(ev.idx, 420 * f); R.sparks(ev.idx, 90 * f, { colors: ['#ffffff', '#bfdbfe', '#fde68a'] }); R.quake(5, 260 * f, 60 * f); } else R.godRay(ev.idx, 900 * f, col);
+          for (const j of ev.tiles || [ev.idx]) R.glitter(j, 200 * f, col, 14);
+        }
+        for (const j of ev.tiles || [ev.idx]) R.ring(j, col, 700 * f);
+        sound.play(ev.wonder === 'bolt' ? 'boom' : ev.wonder === 'song' ? 'horn' : 'sparkle', { pan: panOf(ev.idx), vol: isAI === 'quiet' ? 0.5 : 1 });
+      }
+      const got = ev.got ? RES.filter((k) => ev.got[k]).map((k) => `+${ev.got[k]} ${RES_INFO[k].name}`).join(' ') : '';
+      if (f > 0 || mine) R.floatText(ev.idx, `${W.icon} ${ev.dmg ? `−${ev.dmg}` : got || W.name}`, col, 1300 * Math.max(f, 0.6));
+      if (ev.killed) R.ghost({ ...ev.snap, hp: 0 }, 700 * Math.max(f, 0.4), 0.3);
+      else if (ev.dmg && f > 0) R.shake(ev.id, ev.idx, 300 * f, 60 * f);
+      if (ev.to === humanId()) toast(`${W.icon} Der ${GOD.name} hilft ${S.players[ev.pid].name}: ${W.name} trifft ${ev.snap ? uName(ev.snap) : uName(unitById(S, ev.id))}.`, 3500);
+      await pause(isAI ? 700 : 350);
+      break;
+    }
     case 'boost':
       if (f > 0) R.ring(ev.idx, '#fde047', 500 * f);
       sound.play('chime', { pan: panOf(ev.idx), vol: isAI ? 0.3 : 1 });
@@ -2016,6 +2085,7 @@ function updateHud() {
   $('btnUndo').disabled = !my || busy || undoStack.length === 0;
   $('btnTip').disabled = !my || busy;
   $('btnEnd').classList.remove('pulse'); // Zug beenden blinkt nie
+  updateGodButton();
 }
 
 function iconCanvas(type, owner, px = 44, level, ups = S && owner >= 0 ? unitUpList(S, owner, type) : []) {
@@ -2355,6 +2425,17 @@ function renderPanelContent(panel) {
   if (!S || !humanTurn()) return;
   const occ = buildOcc(S);
   if (curVis) for (const x of S.units) if (x.owner !== S.current && !curVis[x.idx]) occ[x.idx] = null;
+  if (sel.god) {
+    const W = WONDERS[sel.god];
+    panel.append(el('div', { class: 'city-head' },
+      el('span', { class: 'title' }, `${W.icon} ${W.name}`),
+      el('button', { class: 'btn small', onclick: () => { clearSel(); refresh(); } }, 'Abbrechen')));
+    if (sel.god === 'land') {
+      panel.append(el('div', { class: 'seg land-seg' }, ...LAND_KINDS.map((k) => el('button', { class: sel.godTo === k ? 'active' : '', onclick: () => { sel.godTo = k; refresh(); } }, `${TERRAIN[k].name} (${RES_INFO[TERRAIN[k].res].name})`))));
+    }
+    panel.append(el('div', { class: 'note' }, W.pick));
+    return;
+  }
   if (sel.terraform != null) {
     const ci = sel.terraform;
     panel.append(el('div', { class: 'city-head' },
@@ -2813,7 +2894,7 @@ function renderLevels() {
 }
 
 // ---------------------------------------------------------------- Freies Spiel
-const setup = Object.assign({ size: 'XL', biome: 'mixed', faction: 'kingdom', enemies: 1, diff: 3, fog: false, code: randomSeedCode() }, store.lastSetup() || {});
+const setup = Object.assign({ size: 'XL', biome: 'mixed', faction: 'kingdom', enemies: 1, diff: 3, fog: false, god: true, code: randomSeedCode() }, store.lastSetup() || {});
 if (!MAP_SIZES[setup.size]) setup.size = 'XL'; // alte Auswahl Klein/Mittel/Groß
 if (!(setup.density >= 0 && setup.density <= 100) || setup.citiesV !== 4) { setup.density = 80; setup.citiesV = 4; delete setup.cityPct; } // Siedlungsdichte (1.04), Standard 80 %
 
@@ -2846,6 +2927,9 @@ function renderSetup() {
   seg('segDiff', DIFFICULTIES.map((d) => [d.level, String(d.level)]), 'diff');
   const d = DIFFICULTIES[setup.diff - 1];
   $('diffDesc').textContent = `${d.name}: ${d.desc}`;
+  setup.god = !!setup.god;
+  seg('segGod', [[true, 'An'], [false, 'Aus']], 'god');
+  $('godDesc').textContent = setup.god ? `Der ${GOD.name} wirkt für dich höchstens ein Wunder je Runde. ${setup.diff >= GOD.aiLevel ? 'Deine Gegner haben ihn auch.' : `Gegner haben ihn erst ab Stufe ${GOD.aiLevel}.`}` : 'Spiel ohne Wunder.';
   $('seedInput').value = setup.code;
   $('citiesRange').value = setup.density;
   // Siedlungen: automatisch verteilt (Schieber) oder selbst gründen (Schieber ausgegraut, nur Hauptstädte)
@@ -2902,6 +2986,9 @@ function renderHelp() {
     <h3>🐲 Bosskampf</h3>
     <p>Du allein gegen den Urdrachen. Er bleibt in seiner Höhle am anderen Ende der Karte, bis du ihn angreifst oder Runde ${BOSS.wakeTurn} beginnt. Dann zieht er 2 Felder je Runde los und brennt deine Städte nieder: jeder Angriff kostet eine Stadt ${BOSS.burn} Stufen, Dörfer und Siedlungen bis Stufe ${BOSS.burn} sind sofort zerstört. Ist die Hauptstadt zerstört, hast du verloren; stirbt er, gewinnst du.</p>
     <p><b>Rote Felder</b> zeigen eine Runde vorher, wo er zuschlägt. Phase 1: Erdbeben (alles bis 2 Felder um ihn). Phase 2 (unter zwei Drittel Leben): dazu Feuerwalze, eine lange breite Reihe. Phase 3 (unter einem Drittel): er ruft alle ${BOSS.callEvery} Runden Diener und schlägt ein Drittel härter zu. Er heilt sich nur nach einer ganzen Runde ohne Kampf (5 %), nie zurück in die vorige Phase.</p>
+    <h3>⚔️ Schutzgott</h3>
+    <p>Im Freien Spiel (Schalter vor dem Start) steht dir der ${GOD.name} bei. Er steht nicht auf der Karte: Tippe rechts über dem Menü auf sein Bild, wähle ein Wunder und dann ein markiertes Ziel. Wunder kosten nichts, aber es geht höchstens eines je Runde, und jedes braucht danach seine eigene Pause. Flüche wirken nur bis ${GOD.reach} Felder um deine Einheiten und Städte. Computergegner haben ihn ab Stufe ${GOD.aiLevel}.</p>
+    ${WONDER_ORDER.map((w) => `<p><b>${WONDERS[w].icon} ${WONDERS[w].name}</b> (${WONDERS[w].way}, alle ${WONDERS[w].cd} Runden) – ${WONDERS[w].desc}.</p>`).join('')}
     <h3>Rohstoffe</h3>
     <p>Jede Stadt besitzt das Gebiet um sich herum (farbig umrandet). Jedes Feld darin liefert dir jede Runde einen Rohstoff:
     <b>Wiese</b> → Nahrung, <b>Wald</b> → Holz, <b>Hügel</b> und <b>Gebirge</b> → Erz, <b>See</b> → nichts.
@@ -3034,6 +3121,7 @@ $('btnMenu').addEventListener('click', gameMenu);
 $('panelX').addEventListener('click', () => { clearSel(); refresh(); });
 $('btnTech').addEventListener('click', openTech);
 $('btnUndo').addEventListener('click', undo);
+$('btnGod').addEventListener('click', openGod);
 $('btnTip').addEventListener('click', showAdvice);
 $('btnNext').addEventListener('click', nextUnit);
 $('btnEnd').addEventListener('click', onEndTurn);

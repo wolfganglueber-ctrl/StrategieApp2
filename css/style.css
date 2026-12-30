@@ -523,3 +523,26 @@ body.compact #modalBox .tech-card .binfo span { font-size: 11.5px; }
 .boss-table th, .boss-table td { padding: 3px 6px; text-align: right; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 .boss-table th:first-child, .boss-table td:first-child { text-align: left; }
 .boss-table .sum td { font-weight: 700; border-bottom: 0; }
+
+/* Schutzgott: runder Knopf rechts über dem Menü, Wunder-Menü */
+.god-btn { position: absolute; right: 12px; bottom: 100%; margin-bottom: 18px; width: 58px; height: 58px; padding: 0; border: 0; border-radius: 50%; background: none; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.55)); }
+.god-btn.hidden { display: none; }
+.god-btn:active { transform: scale(0.94); }
+.god-btn svg { display: block; width: 100%; height: 100%; }
+.god-btn:not(.waiting) { filter: drop-shadow(0 0 7px rgba(253, 224, 71, 0.75)); }
+.god-btn.waiting svg { filter: grayscale(0.85) brightness(0.55); }
+.god-btn b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 24px; font-weight: 800; color: #fff; text-shadow: 0 0 4px #0d2238, 0 0 4px #0d2238, 0 2px 4px #0d2238; pointer-events: none; }
+.god-head { display: flex; align-items: center; gap: 12px; padding-right: 26px; }
+.god-head h2, .god-head p { text-align: left; }
+.god-big { flex: 0 0 64px; }
+.god-big svg { display: block; width: 64px; height: 64px; }
+.wonder { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 10px; text-align: left; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.07); color: inherit; }
+.wonder:active { transform: scale(0.98); }
+.wonder:disabled { opacity: 0.5; }
+.w-icon { flex: 0 0 28px; font-size: 22px; text-align: center; }
+.w-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.w-text b { font-size: 15px; }
+.w-text small { color: #cbd5e1; font-size: 12px; line-height: 1.25; }
+.w-state { position: absolute; top: 8px; right: 10px; font-size: 12px; font-weight: 700; color: var(--gold); white-space: nowrap; }
+.land-seg { margin-top: 8px; }
+.land-seg button { padding: 8px 4px; font-size: 13px; }

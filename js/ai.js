@@ -11,6 +11,7 @@ import {
   factionOf, unitCost, foundSpots, foundCost, tileRes,
 } from './game.js';
 import { bfsDistances } from './mapgen.js';
+import { GOD, hasGod, godUsed, godWait, godTargets, blessed } from './god.js';
 
 // Jede Eigenschaft steigt von Stufe 1 bis 6 gleichmäßig an:
 // Eroberung – calm: so viele Runden greift die KI Menschen nicht an (außer bei Gefahr für eigene Städte), maxCities, expand (Gier auf Dörfer)
@@ -658,6 +659,45 @@ function economyAction(state, ctx, P, pid, rng) {
   return recruitAction(state, ctx, P, pid, rng);
 }
 
+// Schutzgott: bestes Wunder aus der Liste, wenn sein Nutzen (in Einheitenwert) die Schwelle erreicht
+function godAction(state, ctx, pid, list, min) {
+  if (!hasGod(state, pid) || godUsed(state, pid)) return null;
+  const { geo, st } = ctx;
+  const res = state.players[pid].res;
+  const foeAt = new Map(ctx.enemies.map((e) => [e.idx, e])); // ohne Schonfrist-Gegner und Unsichtbare
+  const near = [...ctx.mine.map((u) => u.idx), ...ctx.ownCities.map((c) => c.idx)];
+  // Aufwertung eines Angreifers zählt nur, wenn er in diesem Zug einen Gegner erreicht
+  const strikes = (u) => canAttack(u) && ctx.enemies.some((e) => geo.dist(e.idx, u.idx) <= st(u).range + (canMove(u) ? st(u).move : 0));
+  const value = {
+    light: (i) => blessed(state, pid, i).reduce((s, u) => s + (Math.min(GOD.heal, st(u).hp - u.hp) / st(u).hp) * baseValue(u) * 1.2, 0),
+    song: (i) => blessed(state, pid, i).filter(strikes).reduce((s, u) => s + baseValue(u) * 0.2, 0),
+    bolt: (i) => {
+      const t = foeAt.get(i);
+      return !t ? 0 : t.hp <= GOD.bolt ? baseValue(t) + 3 : (GOD.bolt / st(t).hp) * baseValue(t) * 1.2;
+    },
+    stun: (i) => {
+      const t = foeAt.get(i);
+      return !t || !near.some((j) => geo.dist(i, j) <= 2) ? 0 : Math.min(baseValue(t) * 0.4, 12);
+    },
+    harvest: (i) => costTotal(cityYield(state, state.cityAt[i], ctx.territory)) * 0.3,
+    // Nur Felder ohne Ertrag (See, Lehm) werden fruchtbar
+    land: (i) => (tileRes(state, i) ? 0 : 3 + state.cities[ctx.territory[i]].level),
+  };
+  const scarce = BASE_RES.reduce((a, b) => ((res[b] || 0) < (res[a] || 0) ? b : a));
+  const to = { food: 'plain', wood: 'forest', ore: 'hill' }[scarce];
+  let best = null;
+  for (const w of list) {
+    if (godWait(state, pid, w) > 0) continue;
+    for (const idx of godTargets(state, pid, w, to)) {
+      const v = value[w](idx);
+      if (v >= min && (!best || v > best.v)) best = { v, w, idx };
+    }
+  }
+  if (!best) return null;
+  memory.ctxKey = '';
+  return { type: 'god', wonder: best.w, idx: best.idx, ...(best.w === 'land' ? { to } : {}) };
+}
+
 // Liefert die nächste Aktion für den aktuellen KI-Spieler.
 export function planAction(state, rng = Math.random) {
   const pid = state.current;
@@ -669,6 +709,7 @@ export function planAction(state, rng = Math.random) {
     memory.done = new Set();
     memory.checked = new Set();
     memory.econ = 0;
+    memory.god = 0;
   }
   // Bosskampf: erst der Boss selbst (boss.js), danach seine Diener
   if (state.boss && pid === 1 && state.boss.done !== state.turn && state.units.some((u) => u.type === 'boss')) return { type: 'boss' };
@@ -676,6 +717,13 @@ export function planAction(state, rng = Math.random) {
 
   // 5 Trolle beisammen und 50 Mana: zum Riesentroll verschmelzen
   for (const u of ctx.mine) if (u.type === 'troll' && canFuse(state, u)) return { type: 'fuse', unitId: u.id };
+
+  // Schutzgott: vor den Zügen der Einheiten ein Kampfwunder, am Ende sonst eines für die Wirtschaft
+  if (memory.god < 1) {
+    memory.god = 1;
+    const g = godAction(state, ctx, pid, ['light', 'song', 'bolt', 'stun'], 5);
+    if (g) return g;
+  }
 
   let best = null;
   for (const u of ctx.mine) {
@@ -703,6 +751,11 @@ export function planAction(state, rng = Math.random) {
   if (best) {
     if (best.action.type === 'attack' || best.action.type === 'heal' || best.action.type === 'freeze' || best.action.type === 'storm') memory.done.add(best.u.id);
     return best.action;
+  }
+  if (memory.god < 2) {
+    memory.god = 2;
+    const g = godAction(state, ctx, pid, ['light', 'bolt', 'stun', 'harvest', 'land'], 1);
+    if (g) return g;
   }
   if (memory.econ++ < (P.spend ? 80 : 40)) {
     const e = economyAction(state, ctx, P, pid, rng);

@@ -26,6 +26,7 @@ Aufbau:
 - `js/game.js` Regeln und Spielzustand (ohne DOM, in Node lauffähig)
 - `js/ai.js` Computergegner (Stufen 1–5)
 - `js/defense.js` Burgverteidigung, `js/boss.js` + `js/bossart.js` Bosskampf
+- `js/god.js` + `js/godart.js` Schutzgott (Freies Spiel)
 - `js/mapgen.js` Kartengenerator, `js/levels.js` Kampagne
 - `js/render.js` Kamera, Kachel-Puffer, Effekte; `js/art.js` Zeichnungen (Gelände, Städte, Figuren)
 - `js/main.js` Menüs, Bedienung, Spielablauf; `js/input.js` Touch/Maus
