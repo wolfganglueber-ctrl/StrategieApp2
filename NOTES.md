@@ -2,7 +2,7 @@
 Spiel-Link: https://claude.ai/artifact/DSHgsarxYi3z7aj65QHMEA (wird bei /fertig aktualisiert)
 
 Version 1.60 (package.json 1.6.0, Branch `claude/gallant-noether-inz8e8`), Name **KnightyKnight** (intern weiter `hexkrone`), spielbar im Browser/als PWA.
-- Spielmodi: Kampagne, Burgverteidigung (30 Wellen), **Bosskampf** gegen den Urdrachen (1.56–1.58: drei Phasen, rote Felder eine Runde vorher, zieht ab Runde 15 los, 2 Stadtstufen je Angriff), Freies Spiel. Nebel-Schalter gilt für alle Modi ab dem nächsten neuen Spiel.
+- Spielmodi: Kampagne, Burgverteidigung (30 Wellen), Freies Spiel mit Schutzgott „Lichtritter“ (1.59/1.60, Schalter, KI ab Stufe 4), **Bosskampf** gegen den Urdrachen (1.56–1.58: drei Phasen, rote Felder eine Runde vorher, zieht ab Runde 15 los, 2 Stadtstufen je Angriff), Freies Spiel. Nebel-Schalter gilt für alle Modi ab dem nächsten neuen Spiel.
 - KI-Stufen 5/6 verteidigen bedrohte Städte früh (1.49). Klänge: alte Klänge als Standard, neu nur Heerhorn (Zug beenden) und Sägen (Stadtausbau).
 - Hexkarte (Wiese, Wald, Hügel, Gebirge, See, Lehm), 5 Kartengrößen (Riesig, Gewaltig, Kolossal, Gigantisch, Episch), 5 Landschaften, Karten-Code, Nebel; Städte immer mit ≥ 4 freien Feldern Abstand, Regler „Siedlungsdichte“ 0–100 % (Abstand 8 … 4 freie Felder, Anzahl nach Fläche); Kampagne mit 50 Leveln, Freies Spiel, 10 Speicherplätze, Rückgängig.
 - Wirtschaft: Felder im inneren Ring liefern immer, äußerer Ring je Rohstoff mit Bauernhof/Holzfäller/Mine/Kelterei; 5 Stadtstufen (×1 … ×5, Ausbau 32/8/8 … 74/29/29, Bauplätze 2/3/4/5/6 – Mauer, Türme, Wirtschaft zählen nicht; Versorgung 3/5/7/9/11); Pflug/Sägewerk/Bergbau +50 %; Wiese bearbeiten; Mana aus Traubenhainen/Turm der Weisen.
@@ -232,8 +232,8 @@ Startwerte und Kampfformel (Commit e094f32, 16.10.) stammen aus dem Vorbild *The
 
 - **Rückmeldung abwarten (1.56–1.58, Bosskampf):** Passen Leben (800/1500/2500), Startrunde 15, Tempo (2 Felder) und 2 Stadtstufen je Angriff? Stellschrauben: `BOSS` und `BOSS_DIFFS` in js/boss.js. Bekannt: Eine Hauptstadt bis Stufe 2 fällt beim ersten Angriff; steht ständig eine Einheit neben ihm, bleibt er stehen und kämpft.
 - Bosskampf-Ideen (nicht zugesagt): Boss in Kampagne oder Freiem Spiel, weitere Bosse.
-- **Rückmeldung abwarten (1.59, Schutzgott):** Sind Abklingzeiten (4–8) und Wirkung passend, sind KI-Stufen 4–6 mit Schutzgott noch fair? Simulation nur nach Rückfrage. Wolfgangs Entscheidungen: keine Gunst, ein Gott für alle, KI ab Stufe 4, nur Freies Spiel. Später möglich: weitere Götter, Aufstieg, andere Modi. Porträt-Entwürfe: `archive/schutzgott-entwuerfe.mjs`.
-- **Brainstorming Schutzgott und Bosse (29.12., NOCH NICHT umsetzen, Wolfgang entscheidet erst):**
+- **Rückmeldung abwarten (1.59/1.60, Schutzgott):** Sieht Wolfgang das Porträt unten rechts jetzt auf dem Handy (bei 1.59 fehlte es, vermutlich ältere laufende Partie)? Sind Abklingzeiten (4–8) und Wirkung passend, sind KI-Stufen 4–6 mit Schutzgott noch fair? Simulation nur nach Rückfrage. Wolfgangs Entscheidungen: keine Gunst, ein Gott für alle, KI ab Stufe 4, nur Freies Spiel. Später möglich: weitere Götter, Aufstieg, andere Modi. Porträt-Entwürfe: `archive/schutzgott-entwuerfe.mjs`.
+- **Brainstorming Schutzgott und Bosse (29.12.; Schutzgott klein ist seit 1.59 umgesetzt, ohne Gunst; der Rest NOCH NICHT, Wolfgang entscheidet erst):**
   - Schutzgott (Anführer, steht nicht auf der Karte, kämpft nicht): Knopf mit Porträt; eigene Währung „Gunst“ (je Runde, durch Siege, Eroberungen, Tempel); 1 Wunder je Runde; steigt auf (Stufe 1–10, je Stufe 1 aus 2 wählen); drei Wege Segen (eigene stärken), Fluch (Gegner schwächen), Schöpfung (Wirtschaft/Gelände); großes Wunder ab Stufe 10. Wirkung nur in der Nähe eigener Einheiten/Städte. KI bekommt auch einen Gott.
   - Bosse: Angriffe werden eine Runde vorher als rote Felder angekündigt; 3 Phasen, Schaden endet je Runde an der Phasengrenze; Schwachstelle/Diener; Belohnung Relikt. Varianten: Weltboss am Ende jeder Kampagnenwelt, neutraler Wächter im Freien Spiel (Schalter), erwachender Weltboss, Bosse der Burgverteidigung.
   - Vorschlag Reihenfolge: 1. Schutzgott klein (1 Gott, 6 Wunder), 2. ein Boss im Freien Spiel, 3. KI-Götter, 4. Kampagnenbosse.
@@ -246,7 +246,7 @@ Startwerte und Kampfformel (Commit e094f32, 16.10.) stammen aus dem Vorbild *The
 4. Völker-Baustile erst später (vorerst einheitlich).
 Vergleichsbild heute: `scratchpad/staedte.mjs` rendert Stufe 1–5 (Dorf, mit Mauer, Hauptstadt) über `import('/js/art.js')`.
 
-**In einem Satz:** Rückmeldung zum Schutzgott (1.59) und zum Bosskampf holen und Werte nachstellen, danach Städte-Plan Schritt 2 (wachsende Burg der Hauptstadt, Holzburg → Königsburg) mit Bildern im Chat vorschlagen.
+**In einem Satz:** Rückmeldung zum Schutzgott (1.60) und zum Bosskampf holen und Werte nachstellen, danach Städte-Plan Schritt 2 (wachsende Burg der Hauptstadt, Holzburg → Königsburg) mit Bildern im Chat vorschlagen.
 
 Stand 1.60 fertig: zuerst Rückmeldung zu 1.41–1.60 (vor allem Bosskampf: Leben, Tempo) abfragen, dann Hauptstadt-Burg vorschlagen. Älter – Stand 1.40: Wolfgang hat in dieser Sitzung noch nicht gewählt, womit es weitergeht (Vorschlag: Hauptstadt-Burg). Älter – Stand 1.29 (Städte nach Stufen, Mauer ohne Türme; Bedienung: Einheitenknöpfe verrutschen nicht, Türme/Wälle nacheinander setzen; Siedlungen selbst gründen: Kreis mit Abstand 5 zu eigenen Städten, eine je Runde, ältere Gebiete bleiben, steigende Kosten). Wolfgang probiert den Modus aus und gibt Rückmeldung. Danach Tierbeine nach dem Wolf-Vorbild auf Pferd, Greif und Raptor übertragen oder Spielthemen (Magier-Besonderheiten, Burgverteidigung Schritt 2).
 
