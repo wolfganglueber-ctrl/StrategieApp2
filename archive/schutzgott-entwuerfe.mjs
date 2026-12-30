@@ -53,13 +53,51 @@ c:{n:'C  Der Verhüllte',bg:['#8fe0c0','#2c5f62','#0d1c2c'],g:(id)=>`
  <path d="M120 78L124 85L120 92L116 85Z" fill="#5dffc4" stroke="#0f2430" stroke-width="1"/>
  <path d="M84 170Q120 198 156 170L164 180Q120 214 76 180Z" fill="url(#${id}g)" stroke="${L}" stroke-width="2"/><circle cx="120" cy="196" r="10" fill="#2bd6a0" stroke="${L}" stroke-width="2"/><circle cx="117" cy="193" r="3" fill="#e2fff5"/>`,
  s:['#eef3f5','#8996a4'],h:['#fff','#ccc'],r:['#3d7f83','#12303f']}};
+// Lichtritter (Wunsch von Wolfgang): drei Fassungen
+const wing=(id)=>[-1,1].map(q=>`<g transform="translate(120 0) scale(${q} 1)"><path d="M36 84Q46 60 88 28Q90 44 82 54Q92 52 94 56Q90 70 78 76Q86 76 86 81Q76 94 60 96Q48 100 38 98Z" fill="url(#${id}w)" stroke="${L}" stroke-width="2.2" stroke-linejoin="round"/><path d="M44 84Q58 66 82 52M46 90Q62 80 79 75" stroke="#8d9bb0" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="40" cy="91" r="7" fill="url(#${id}g)" stroke="${L}" stroke-width="2"/></g>`).join('');
+const plate=(id)=>`
+ <path d="M58 240Q58 188 92 168H148Q182 188 182 240Z" fill="url(#${id}m)" stroke="${L}" stroke-width="2.4"/>
+ <path d="M120 172V240" stroke="#5c6b80" stroke-width="2"/><path d="M112 186H128V200H142V214H128V240H112V214H98V200H112Z" fill="url(#${id}g)" stroke="${L}" stroke-width="2"/>
+ ${[-1,1].map(q=>`<g transform="translate(120 0) scale(${q} 1)"><path d="M42 172Q74 158 98 186Q108 206 106 236L62 240Q66 204 42 172Z" fill="url(#${id}m)" stroke="${L}" stroke-width="2.4"/><path d="M42 172Q74 158 98 186L92 194Q70 172 48 180Z" fill="url(#${id}g)" stroke="${L}" stroke-width="1.8"/><path d="M62 204Q84 196 104 212M65 220Q86 212 106 226" stroke="#5c6b80" stroke-width="2" fill="none"/><path d="M62 186Q80 184 90 200" stroke="#fff" stroke-width="3" opacity=".7" fill="none" stroke-linecap="round"/></g>`).join('')}
+ <path d="M86 160Q120 178 154 160L158 174Q120 194 82 174Z" fill="url(#${id}g)" stroke="${L}" stroke-width="2.2"/>`;
+const glory=(id)=>`${rays(24,54,106,6,'#fff6cf',.7)}<circle cx="120" cy="100" r="64" fill="#fffbe6" opacity=".55"/>`;
+const mouth=`<path d="M111 129Q120 132 129 129" stroke="#8a4436" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+const KB={s:['#ffe0bf','#cf9166'],r:['#fff','#b9c4d4'],h:['#e7bb62','#8c5a22']};
+Object.assign(gods,{
+d:{n:'1  Geschlossener Helm',bg:['#fff0b0','#d99a34','#4d3218'],...KB,g:(id)=>`${glory(id)}${plate(id)}${wing(id)}
+ <path d="M80 92Q80 42 120 38Q160 42 160 92L156 146Q142 166 120 174Q98 166 84 146Z" fill="url(#${id}m)" stroke="${L}" stroke-width="2.6"/>
+ <path d="M140 44Q160 56 160 92L156 146Q142 166 120 174Q142 140 146 96Q148 62 140 44Z" fill="#33415a" opacity=".28"/>
+ <path d="M90 74Q94 54 110 48" stroke="#fff" stroke-width="5" opacity=".85" fill="none" stroke-linecap="round"/>
+ <g filter="url(#${id}f)"><path d="M86 90L114 97V107L88 102ZM154 90L126 97V107L152 102Z" fill="#ffdf6a"/></g>
+ <path d="M85 88L115 96V108L87 103ZM155 88L125 96V108L153 103Z" fill="#2a1a08" stroke="${L}" stroke-width="2"/><path d="M89 93L113 99V104L90 100ZM151 93L127 99V104L150 100Z" fill="#fff3b8"/>
+ <path d="M114 38Q120 34 126 38V82L156 78L157 88L126 97V172L120 175L114 172V97L83 88L84 78L114 82Z" fill="url(#${id}g)" stroke="${L}" stroke-width="2.2" stroke-linejoin="round"/>
+ ${[[98,120],[98,130],[98,140],[106,125],[106,135],[106,145]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2" fill="#1d2636"/><circle cx="${240-x}" cy="${y}" r="2" fill="#1d2636"/>`).join('')}`},
+e:{n:'2  Offener Flügelhelm',bg:['#fff3c0','#6f9fd8','#1a2f5c'],...KB,g:(id)=>`${glory(id)}<path d="M88 120H152L156 172H84Z" fill="#59677c" stroke="${L}" stroke-width="2"/><path d="M100 130H140V176H100Z" fill="#a8704c" stroke="${L}" stroke-width="2"/>${plate(id)}${wing(id)}
+ ${skin(id)}
+ <path d="M89 102Q93 120 106 124Q120 116 134 124Q147 120 151 102Q154 126 141 137Q130 152 120 153Q110 152 99 137Q86 126 89 102Z" fill="url(#${id}h)" stroke="${L}" stroke-width="1.8"/><path d="M106 129Q120 122 134 129Q128 137 120 137Q112 137 106 129Z" fill="#d79c74"/>${mouth}
+ ${eyes(98,'#3b8fd6')}${nose}
+ <path d="M78 96Q76 42 120 36Q164 42 162 96L158 142L144 152Q150 122 149 96Q138 84 124 86L120 104L116 86Q102 84 91 96Q90 122 96 152L82 142Z" fill="url(#${id}m)" stroke="${L}" stroke-width="2.6" stroke-linejoin="round"/>
+ <path d="M91 96Q102 84 116 86L120 104L124 86Q138 84 149 96L151 86Q138 74 120 74Q102 74 89 86Z" fill="url(#${id}g)" stroke="${L}" stroke-width="2"/>
+ <path d="M114 38Q120 32 126 38L125 74H115Z" fill="url(#${id}g)" stroke="${L}" stroke-width="2"/><path d="M90 70Q95 54 108 48" stroke="#fff" stroke-width="5" opacity=".85" fill="none" stroke-linecap="round"/>
+ <path d="M120 72L127 81L120 90L113 81Z" fill="#6fd0ff" stroke="${L}" stroke-width="1.6"/>`},
+f:{n:'3  Mit Lichtschwert',bg:['#fff0b0','#c98a3a','#3c2440'],...KB,g:(id)=>`${glory(id)}
+ <circle cx="120" cy="96" r="62" fill="none" stroke="url(#${id}g)" stroke-width="6"/>
+ <path d="M84 96Q76 46 120 44Q164 46 156 96Q158 116 168 128Q166 134 160 134Q168 146 176 150Q168 160 152 156L146 176H94L88 156Q72 160 64 150Q72 146 80 134Q74 134 72 128Q82 116 84 96Z" fill="url(#${id}h)" stroke="${L}" stroke-width="2.2" stroke-linejoin="round"/><path d="M86 112Q84 134 76 148M154 112Q156 134 164 148" stroke="#6e431a" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M100 130H140V176H100Z" fill="#a8704c" stroke="${L}" stroke-width="2"/>
+ ${plate(id)}${skin(id)}
+ <path d="M89 104Q93 120 106 124Q120 117 134 124Q147 120 151 104Q154 126 141 137Q130 151 120 152Q110 151 99 137Q86 126 89 104Z" fill="url(#${id}h)" stroke="${L}" stroke-width="1.8"/><path d="M106 129Q120 122 134 129Q128 137 120 137Q112 137 106 129Z" fill="#d79c74"/>${mouth}
+ ${eyes(98,'#d9961a')}${nose}
+ <path d="M94 89Q104 81 115 89M146 89Q136 81 125 89" stroke="#7a4b1c" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+ <path d="M87 100Q78 50 120 47Q162 50 153 100Q150 82 140 76H100Q90 82 87 100Z" fill="url(#${id}h)" stroke="${L}" stroke-width="2"/><path d="M100 64Q106 54 118 51M140 64Q134 54 124 51" stroke="#fff0c0" stroke-opacity=".6" stroke-width="2" fill="none" stroke-linecap="round"/>
+ <path d="M86 80Q120 64 154 80V70Q120 54 86 70Z" fill="url(#${id}g)" stroke="${L}" stroke-width="2"/><path d="M120 58L127 67L120 77L113 67Z" fill="#fffbe0" stroke="${L}" stroke-width="1.6"/>
+ <g transform="translate(182 0) rotate(7 0 200)"><g filter="url(#${id}f)"><path d="M-9 176V60L0 40L9 60V176Z" fill="#ffe88a"/></g><path d="M-7 176V60L0 42L7 60V176Z" fill="#fffdf0" stroke="#d99a26" stroke-width="1.8"/><path d="M0 56V174" stroke="#ffd76a" stroke-width="2"/><path d="M-24 176H24V186H-24Z" fill="url(#${id}g)" stroke="${L}" stroke-width="2"/><path d="M-5 186H5V222H-5Z" fill="#6b3a22" stroke="${L}" stroke-width="2"/><path d="M-13 194Q-14 189-8 189H9Q15 190 14 196Q15 201 13 205Q14 211 8 213H-8Q-14 212-13 206Q-15 200-13 194Z" fill="url(#${id}m)" stroke="${L}" stroke-width="2.2"/><path d="M-12 197H13M-12 205H12" stroke="#5c6b80" stroke-width="1.8"/></g>`},
+});
 let k=0;
 const lg=(id,c)=>`<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient>`;
 function svg(key,size,mode){const d=gods[key],id=key+k++;return `<svg width="${size}" height="${size}" viewBox="0 0 240 240"><defs>
 <radialGradient id="${id}b" cy=".42"><stop stop-color="${d.bg[0]}"/><stop offset=".55" stop-color="${d.bg[1]}"/><stop offset="1" stop-color="${d.bg[2]}"/></radialGradient>
-${lg(id+'s',d.s)}${lg(id+'h',d.h)}${lg(id+'r',d.r)}${lg(id+'g',['#fff0a8','#b8791c'])}<filter id="${id}f" x="-1" y="-2" width="3" height="5"><feGaussianBlur stdDeviation="4"/></filter><clipPath id="${id}c"><circle cx="120" cy="120" r="106"/></clipPath></defs>
+${lg(id+'s',d.s)}${lg(id+'h',d.h)}${lg(id+'r',d.r)}${lg(id+'m',['#f6f9fd','#7f8fa6'])}${lg(id+'w',['#ffffff','#c3cede'])}${lg(id+'g',['#fff0a8','#b8791c'])}<filter id="${id}f" x="-1" y="-2" width="3" height="5"><feGaussianBlur stdDeviation="4"/></filter><clipPath id="${id}c"><circle cx="120" cy="120" r="106"/></clipPath></defs>
 <g clip-path="url(#${id}c)" ${mode==='cd'?'style="filter:grayscale(.85) brightness(.55)"':''}><rect width="240" height="240" fill="url(#${id}b)"/>${d.g(id)}</g>
 <circle cx="120" cy="120" r="109" fill="none" stroke="${L}" stroke-width="16"/><circle cx="120" cy="120" r="109" fill="none" stroke="${mode==='cd'?'#6b7280':`url(#${id}g)`}" stroke-width="11"/>
 ${mode==='cd'?`<path d="M120 11A109 109 0 0 1 229 120" fill="none" stroke="#ffd76a" stroke-width="11"/><text x="120" y="158" text-anchor="middle" font-size="112" font-weight="800" fill="#fff" stroke="#0d2238" stroke-width="12" paint-order="stroke" font-family="sans-serif">3</text>`:''}</svg>`}
-const html=`<body style="margin:0;background:#0d2238;color:#f1f5f9;font:16px sans-serif;width:780px"><div style="display:flex">${Object.keys(gods).map(x=>`<div style="width:260px;text-align:center;padding:18px 0"><b style="font-size:19px">${gods[x].n}</b><br><div style="margin:12px 0">${svg(x,236)}</div><div style="display:flex;justify-content:center;gap:26px"><div>${svg(x,56)}<br><small>bereit</small></div><div>${svg(x,56,'cd')}<br><small>noch 3 Runden</small></div></div></div>`).join('')}</div></body>`;
+const html=`<body style="margin:0;background:#0d2238;color:#f1f5f9;font:16px sans-serif;width:780px"><div style="display:flex">${(process.argv[2]||'def').split('').map(x=>`<div style="width:260px;text-align:center;padding:18px 0"><b style="font-size:19px">${gods[x].n}</b><br><div style="margin:12px 0">${svg(x,236)}</div><div style="display:flex;justify-content:center;gap:26px"><div>${svg(x,56)}<br><small>bereit</small></div><div>${svg(x,56,'cd')}<br><small>noch 3 Runden</small></div></div></div>`).join('')}</div></body>`;
 const b=await chromium.launch(),p=await b.newPage({viewport:{width:780,height:430},deviceScaleFactor:2});await p.setContent(html);await p.screenshot({path:'schutzgott.png'});await b.close();
