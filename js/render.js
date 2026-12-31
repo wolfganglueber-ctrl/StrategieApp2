@@ -6,7 +6,7 @@ import { computeTerritory, statsOf, inAura } from './game.js';
 import {
   hash, hexPath, mix, TILE, drawGrapes, drawPit, drawTileTop, drawTileSide, drawForest, drawHill, drawMountain, drawShore, drawCity, drawFigure, drawWallLink, FIG_BOX, drawCastle, drawCourt, CASTLE_BOX,
 } from './art.js';
-import { drawUrdrache, drawLair, BOSS_BOX } from './bossart.js';
+import { drawUrdrache, bossReady, drawLair, BOSS_BOX } from './bossart.js';
 
 // Ältere Handy-Browser kennen ctx.roundRect nicht: einfacher Ersatz (Zahl oder Liste von Radien)
 if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
@@ -1161,7 +1161,8 @@ export class Renderer {
       this.spriteScale = k0;
     }
     const k = k0 * (BIG[type] || 1);
-    const key = type + owner + (exhausted ? 'x' : '') + (stone ? (stone === 'ice' ? 'i' : 's') : '') + (fly ? 'f' : '') + (level || '') + (kind || '') + ups.join('') + faction;
+    const rendered = type === 'boss' && bossReady(level || 1); // Bild bringt Licht und Schatten schon mit
+    const key = type + owner + (exhausted ? 'x' : '') + (stone ? (stone === 'ice' ? 'i' : 's') : '') + (fly ? 'f' : '') + (level || '') + (kind || '') + ups.join('') + faction + (rendered ? 'r' : '');
     let sp = this.sprites.get(key);
     if (sp) return sp;
     const base = PLAYER_COLORS[owner] || NEUTRAL_COLOR;
@@ -1185,7 +1186,7 @@ export class Renderer {
     lg.addColorStop(0.5, 'rgba(0,0,0,0)');
     lg.addColorStop(1, 'rgba(10,5,20,0.28)');
     rc.fillStyle = lg;
-    rc.fillRect(0, 0, W, H);
+    if (!rendered) rc.fillRect(0, 0, W, H);
     if (stone) {
       // Versteinert: entsättigt, Steinfarbe und Risse
       const mask = document.createElement('canvas');
@@ -1221,7 +1222,7 @@ export class Renderer {
     cv.width = W;
     cv.height = H;
     const ctx = cv.getContext('2d');
-    ctx.shadowColor = 'rgba(0,0,0,0.45)';
+    ctx.shadowColor = rendered ? 'transparent' : 'rgba(0,0,0,0.45)';
     ctx.shadowBlur = 2.5 * k;
     ctx.shadowOffsetX = 2.2 * k;
     ctx.shadowOffsetY = 1.4 * k;
@@ -1469,7 +1470,7 @@ export class Renderer {
     ctx.save();
     ctx.translate(cx, cy + size * 0.22);
     ctx.scale(k, k);
-    if (type === 'boss') { ctx.scale(0.36, 0.36); drawUrdrache(ctx, this.state?.boss?.phase || 1); } else drawFigure(ctx, type, PLAYER_COLORS[owner] || NEUTRAL_COLOR, level, false, { stage: ups.length, ups: new Set(ups), faction });
+    if (type === 'boss') { ctx.scale(0.33, 0.33); drawUrdrache(ctx, this.state?.boss?.phase || 1); } else drawFigure(ctx, type, PLAYER_COLORS[owner] || NEUTRAL_COLOR, level, false, { stage: ups.length, ups: new Set(ups), faction });
     ctx.restore();
   }
 

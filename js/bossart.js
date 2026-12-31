@@ -1,6 +1,7 @@
 // Zeichnung des Bosses „Urdrache“ (Modus Bosskampf). Ursprung = Bodenmitte, etwa 190 × 150 Einheiten groß.
 // phase 1–3: Glutrisse, Augen und Rachen brennen mit jeder Phase heller.
 import { hash, shade, mix } from './art.js';
+import { BOSS_IMG } from './bossimg.js';
 
 const UD = {
   line: '#0d0807', scale: '#4b4540', scaleD: '#1d1917', scaleL: '#8d8174', plate: '#a5937a', plateD: '#4e4232',
@@ -187,7 +188,17 @@ function udWing(ctx, phase, seed) {
   udHorn(ctx, [[43, -104], [36, -110], [35, -119]], 4.4);
 }
 
+// Gerenderte Bilder je Phase; bis sie geladen sind, springt die alte Zeichnung ein.
+const bossPics = typeof Image === 'undefined' ? [] : BOSS_IMG.map((src) => Object.assign(new Image(), { src }));
+export const bossReady = (phase = 1) => !!bossPics[phase - 1]?.naturalWidth;
+
 export function drawUrdrache(ctx, phase = 1) {
+  if (bossReady(phase)) {
+    const { left, right, top, bottom } = BOSS_BOX;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(bossPics[phase - 1], -left, -top, left + right, top + bottom);
+    return;
+  }
   const [hot, warm] = UD_GLOW[phase];
   const both = (fn) => { fn(1); ctx.save(); ctx.scale(-1, 1); fn(-1); ctx.restore(); };
   ctx.save();
@@ -435,7 +446,7 @@ export function drawUrdrache(ctx, phase = 1) {
 }
 
 // Platzbedarf der Zeichnung um den Ursprung (für den Bildpuffer)
-export const BOSS_BOX = { left: 108, right: 108, top: 162, bottom: 26 };
+export const BOSS_BOX = { left: 130, right: 120, top: 163.5, bottom: 17.75 };
 
 // Höhle: verbrannter Boden mit Felsbrocken und Knochen (Ursprung = Feldmitte, k = Maßstab)
 export function drawLair(ctx, k = 1) {
