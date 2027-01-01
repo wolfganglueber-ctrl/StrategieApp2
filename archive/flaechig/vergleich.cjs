@@ -12,5 +12,5 @@ const neu=(n,X,Y,s)=>{const[x0,x1,z0,z1,k,b,,,rim]=F[n];x.save();x.translate(X,Y
 const alt=(n,X,Y,s)=>{x.save();x.translate(X,Y);x.scale(s,s);a.drawFigure(x,F[n][6],col,1,false,{faction:F[n][7],stage:0,ups:new Set()});x.restore()};
 const T=(t,X,Y,g=24)=>{x.fillStyle='#fff';x.textAlign='center';x.font=(g>20?'600 ':'')+g+'px sans-serif';x.fillText(t,X,Y)};
 const N=['schuetze','ritter','greif','kroete'],XX=[150,500,880,1270];T('Alt',40,40);T('Neu',44,500);
-N.forEach((n,i)=>{T(['Bogenschütze','Ritter','Greifenreiter','Riesenkröte'][i],XX[i]+20,40,22);alt(n,XX[i],400,4.7);neu(n,XX[i],1000,6.4);alt(n,XX[i]-50,1235,1.6);neu(n,XX[i]+60,1235,1.6)});T('So groß wie auf der Karte (links alt, rechts neu):',750,1150,18)});
+N.forEach((n,i)=>{T(['Bogenschütze','Ritter','Greifenreiter','Riesenkröte'][i],XX[i]+20,40,22);alt(n,XX[i],400,4.7);neu(n,XX[i],1000,6.4);alt(n,XX[i]-50,1235,1.6);neu(n,XX[i]+60,1235,1.6)});T('So groß wie auf der Karte (links alt, rechts neu):',700,1290-165,18)});
 await p.screenshot({path:process.argv[2]});await b.close()})()

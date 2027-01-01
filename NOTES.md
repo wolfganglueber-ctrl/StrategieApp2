@@ -206,9 +206,10 @@ Startwerte und Kampfformel (Commit e094f32, 16.10.) stammen aus dem Vorbild *The
   7. Wenn Wolfgang selbst testet: „keine Screenshots nötig“.
 
 # Offene Aufgaben
-- **NEUER FIGURENSTIL „flächig“ (von Wolfgang am 1.1.2027 freigegeben: „Das ist der Stil den ich haben will“). Alle neuen Figuren so machen:**
-  - Klare Farbflächen, kaum Textur: Grundton, EIN harter dunkler Schatten (Licht von links oben), wenige helle Glanzflächen. Kein Verlauf, kein Muster.
-  - Kräftige dunkle Außenlinie, innen feine Linien nur dort, wo ein anderes Teil davor liegt. Nie eine Linie quer durch einen Arm oder ein Bein: Körper aus einem Stück.
+- **NEUER FIGURENSTIL: neue Formen, alte Bemalung (Wunsch von Wolfgang, 2.1.2027; als Bild gezeigt, wartet auf Rückmeldung). Alle neuen Figuren so machen:**
+  - Formen: realistischer, zusammenhängender Körper (Arme, Beine aus einem Stück). Nie eine Linie quer durch einen Arm oder ein Bein.
+  - Bemalung wie die alten Figuren: weiche Verläufe von hell links nach dunkel rechts, weißer Schimmer, kräftige dunkle Linie; abgewandte Beine dunkler. Farben aus `js/art.js`.
+  - Die Zwischenfassung mit harten Farbflächen (erst gelobt, dann durch diese ersetzt) liegt in `archive/flaechig/flach/` und entsteht mit `STIL=flach`.
   - Haltung, Farben und Umriss der alten Spielfigur beibehalten (Charakter!), Hände groß, Waffen kräftig.
   - Augen klein und ruhig, nicht glubschig.
   - Baukasten: `archive/flaechig/stil.py` (Formen, Farben, Kopf, Faust, Ausgabe), `reiter.py` (Reiter, Arm, Bein). Aufruf: `python ritter.py bild.png 1600 6 .16` (ca. 40–80 s, Spielerfarbe über `TEAM=#rrggbb`; Vorschau schneller mit `900 4 .3`), Ergebnis ist `bild_linie.png`. Braucht bpy, scikit-image, scipy, opencv-python-headless. Vergleichsbild: `vergleich.cjs`.

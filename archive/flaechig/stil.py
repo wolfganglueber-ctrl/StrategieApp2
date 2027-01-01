@@ -1,5 +1,6 @@
-# DER STIL (von Wolfgang am 1.1.2027 freigegeben): klare Farbflächen, harter Schatten von links oben, kräftige Außenlinie,
-# innen nur Linien, wo wirklich ein Teil vor einem anderen liegt. Jeder Körper besteht aus EINEM Stück (Abstandsfunktionen, weich verschmolzen).
+# DER STIL (Stand 2.1.2027, Wunsch von Wolfgang): zusammenhängende, realistische Körperformen, bemalt wie die alten Spielfiguren:
+# weiche Verläufe von hell (links) nach dunkel (rechts), weißer Schimmer, kräftige dunkle Linie. Umgebungsvariable STIL=flach ergibt die frühere Fassung
+# mit harten Farbflächen. Innen nur Linien, wo wirklich ein Teil vor einem anderen liegt; jeder Körper besteht aus EINEM Stück.
 # Benutzung: from stil import *; Teile mit iso()/rohr()/kugel()/platte() anlegen; am Ende ausgabe(x0,x1,z0,z1,drehung).
 # Aufruf jeder Figur: python FIGUR.py AUSGABE.png HÖHE [SAMPLES] [GITTER] → AUSGABE.png (ohne Linien), AUSGABE_linie.png (mit Linien, = Spielfassung)
 # Achsen: +X Bild rechts, -Y zum Betrachter, +Z oben; 1 Einheit = 1 Spieleinheit, Boden bei z=0. Farben nur aus FARBE.
@@ -12,6 +13,13 @@ OUT=os.path.abspath(sys.argv[1]); RH=int(sys.argv[2]); SPP=int(sys.argv[3]) if l
 TEAM=os.environ.get('TEAM','#2f6fed'); A=lambda *a:np.array(a,float); nrm=lambda v:np.asarray(v,float)/np.linalg.norm(v)
 FARBE=dict(blau=TEAM,leder='#a66b38',dunkel='#5a3620',stiefel='#7a4a2c',hose='#5d7444',haut='#f6c9a2',lippe='#9a4f38',gold='#f4c64e',holz='#b9742f',stahl='#cfd8e2',stahl2='#6d7894',sehne='#f4ecd8',weiss='#ffffff',iris='#2a1a10',braue='#5e381c',feder='#f4f2ee',schaft='#6b4426',naht='#ecd6aa',
     haar='#c98f3c',fell='#e6e6ee',maehne='#8f909e',huf='#34323a',loewe='#d2a05c',quaste='#6b4023',daune='#f6efdf',schnabel='#f0a92c',kralle='#3a2c22',schwinge='#b98544',decke='#d9ab66',bug='#ecca8c',kroete='#7fa23c',warze='#4f6c22',bauch='#eadfa6',zunge='#dd3d82',gift='#b6ff7a',bernstein='#ffd23e')
+STIL=os.environ.get('STIL','glanz')   # 'glanz' = Bemalung der alten Spielfiguren (Verlauf, Schimmer, dicke Linie), 'flach' = harte Farbflächen
+# Verläufe hell → Grundton → dunkel, aus js/art.js übernommen (blau wird aus der Spielerfarbe gebildet)
+def misch(h,z,t): a=[int(h[i:i+2],16) for i in(1,3,5)]; b=[int(z[i:i+2],16) for i in(1,3,5)]; return '#%02x%02x%02x'%tuple(round(x+(y-x)*t) for x,y in zip(a,b))
+VERLAUF=dict(blau=('#a9c6ff',TEAM,'#173c96') if TEAM=='#2f6fed' else (misch(TEAM,'#ffffff',.55),TEAM,misch(TEAM,'#000000',.45)),leder=('#c08d5a','#8a5a30','#4d3018'),dunkel=('#6b4a2e','#3c2717','#1d120a'),stiefel=('#8d6142','#5a3a22','#2e1d12'),hose=('#7d8f66','#4a5a38','#26301c'),haut=('#ffe9d2','#f0c29a','#c4875a'),
+    stahl=('#ffffff','#c3cbd4','#5a646f'),stahl2=('#aab4bf','#7d8893','#434c56'),gold=('#fff0b8','#eec24c','#a9741c'),holz=('#d39a5a','#a8692c','#5f3713'),sehne=('#fffaf0','#ece2cc','#b3a68a'),feder=('#ffffff','#ecebe8','#a9a9b2'),schaft=('#8a6242','#5a3a22','#331f10'),haar=('#e8b866','#c08a3a','#7a5018'),
+    fell=('#ffffff','#cfcfd8','#74747f'),maehne=('#c2c2cb','#8f8f99','#50505a'),huf=('#5a5a62','#2c2c32','#111114'),loewe=('#ecc58a','#c99a58','#7f5526'),quaste=('#8a5a38','#5a3820','#2e1a0c'),daune=('#ffffff','#ece0c8','#a39472'),schnabel=('#ffd877','#efa426','#a9620e'),kralle=('#5a4a3e','#2a201a','#0e0a08'),schwinge=('#dcae6c','#b07c3e','#6e4820'),decke=('#efcd8e','#cf9f58','#8a6029'),bug=('#f8e2b2','#e0b872','#9c7236'),
+    kroete=('#a3c45a','#5b7a2a','#22330e'),bauch=('#f4ecc0','#e2d597','#9c8c50'),zunge=('#f7689f','#db2777','#86104a'))
 FLACH={'weiss','iris','braue','lippe','naht','warze','bernstein','gift'}   # Farbflecken ohne Schatten und ohne Linie
 KALT={'haut','feder','sehne','weiss','daune','fell'}   # helle Farben: kühler, milderer Schatten
 OHNE=set()   # Namen von Teilen, die keinen Schatten werfen
@@ -128,7 +136,8 @@ def ausgabe(x0,x1,z0,z1,dreh=0.,neig=7.):
     SS=2; S.render.resolution_x=int(RH*BRT/HZ)*SS; S.render.resolution_y=RH*SS; S.render.film_transparent=True; S.cycles.use_denoising=False; S.cycles.max_bounces=0; S.render.image_settings.color_mode='RGBA'; S.render.image_settings.color_depth='16'; S.view_settings.view_transform='Raw'; S.cycles.pixel_filter_type='BOX'; S.cycles.filter_width=.01
     O=[o for o in bpy.data.objects if o.type in('MESH','CURVE')]; G={}
     for o in O: k=(o['teil'],o.data.materials[0].name); o.pass_index=G.setdefault(k,len(G)+1); o.visible_shadow=not(o['teil'] in OHNE or k[1] in FLACH)
-    MAT={i:k[1] for k,i in G.items()}; assert len(G)<1000
+    MAT={i:k[1] for k,i in G.items()}; NAME={i:k[0] for k,i in G.items()}; hinten=lambda n:n.startswith('fern') or n in('beinvf','beinhf','hosevf','fangf','prankef','vornf','hintenf','behangvf','behanghf')   # Glieder auf der abgewandten Seite: dunkler
+    assert len(G)<1000
     def gang(name,bau,spp):
         m=bpy.data.materials.new(name); m.use_nodes=True; N,L=m.node_tree.nodes,m.node_tree.links; N.clear(); ou=N.new('ShaderNodeOutputMaterial'); L.new(bau(N,L),ou.inputs[0]); bpy.context.view_layer.material_override=m; S.cycles.samples=spp; f=OUT[:-4]+name; S.render.filepath=f; bpy.ops.render.render(write_still=True); b=cv2.imread(f,-1).astype(np.float32)/65535; os.remove(f); return b
     def b_licht(N,L): d=N.new('ShaderNodeBsdfDiffuse'); d.inputs[0].default_value=(.9,.9,.9,1); return d.outputs[0]
@@ -136,13 +145,28 @@ def ausgabe(x0,x1,z0,z1,dreh=0.,neig=7.):
     li=gang('_l.png',b_licht,SPP)[...,1]/.9; t=gang('_t.png',b_teil,1); al=(t[...,3]>.5).astype(np.float32); I=np.rint(t[...,1]*1000).astype(np.int32)*(al>0)
     u=RH*SS/HZ/23.9; K=lambda r:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*max(1,int(round(r*u)))+1,)*2); g=lambda a,s:cv2.GaussianBlur(a.astype(np.float32),(0,0),s*u); rgb=lambda h:np.array([int(h[i:i+2],16)/255 for i in(5,3,1)],np.float32)
     c=np.zeros((*al.shape,3),np.float32); klein=np.zeros(al.shape,np.uint8)
-    for k in np.unique(I[al>0]): # Farbflächen: Licht, Grundton, Schatten; Schattenkante je Teil geglättet
-        n=MAT[int(k)]; ys,xs=np.where(I==k); r=int(20*u); sl=np.s_[max(0,ys.min()-r):ys.max()+r,max(0,xs.min()-r):xs.max()+r]; m=(I[sl]==k).astype(np.float32); f=rgb(FARBE[n])
-        if n in FLACH: c[sl][m>0]=f; klein[sl][m>0]=1; continue
-        q={'haut':4.5,'blau':6.5,'leder':4.5,'fell':6,'loewe':6,'kroete':7,'daune':5}.get(n,3.2); lg=g(li[sl]*m,q)/np.maximum(g(m,q),1e-3); s_=np.clip((.30-lg)/.05+.5,0,1)[...,None]; h_=np.clip((lg-.90)/.03+.5,0,1)[...,None]
-        sch=f*(np.array([.72,.68,.66],np.float32) if n in KALT and n!='haut' else np.array([.66,.66,.76],np.float32) if n in('haut','bauch') else np.array([.66,.50,.47],np.float32)); hel=f+(1-f)*(.5 if n in('gold','stahl') else .24); x=(f*(1-h_)+hel*h_)*(1-s_)+sch*s_; c[sl]=np.where(m[...,None]>0,x,c[sl])
+    if STIL=='glanz': # ---------- Bemalung der alten Figuren: weicher Verlauf je Teil, Schimmer, sanfter Schlagschatten ----------
+        def b_norm(N,L): q=N.new('ShaderNodeNewGeometry'); v=N.new('ShaderNodeVectorMath'); v.operation='MULTIPLY_ADD'; v.inputs[1].default_value=(.5,)*3; v.inputs[2].default_value=(.5,)*3; L.new(q.outputs['Normal'],v.inputs[0]); e_=N.new('ShaderNodeEmission'); L.new(v.outputs[0],e_.inputs[0]); return e_.outputs[0]
+        nb=gang('_n.png',b_norm,1)[...,[2,1,0]]*2-1; nn=(nb@dr.astype(np.float32)); nn/=np.maximum(np.linalg.norm(nn,axis=-1,keepdims=True),1e-3)   # Normale aus Sicht der Kamera
+        schl=np.clip((nn@nrm((-.62,-.62,.72)).astype(np.float32)),0,1)   # was die Sonne ohne Schlagschatten ergäbe
+        wurf=np.where(al>0,np.clip((schl-li)/np.maximum(schl,.12),0,1),0).astype(np.float32); LR_=nrm((-.74,-.42,.52)).astype(np.float32); HR_=nrm(nrm((-.66,-.50,.56))+A(0,-.55,0)).astype(np.float32)
+        for k in np.unique(I[al>0]):
+            n=MAT[int(k)]; ys,xs=np.where(I==k); r=int(24*u); sl=np.s_[max(0,ys.min()-r):ys.max()+r,max(0,xs.min()-r):xs.max()+r]; m=(I[sl]==k).astype(np.float32)
+            if n in FLACH: c[sl][m>0]=rgb(FARBE[n]); klein[sl][m>0]=1; continue
+            gl=lambda a,q:g(a*m,q)/np.maximum(g(m,q),1e-3); d=gl(nn[sl]@LR_,3.2); x=(np.arange(m.shape[1])[None,:]+(sl[1].start)-xs.min())/max(1,xs.max()-xs.min()); breit=(xs.max()-xs.min())/u/23.9
+            t_=(.42 if n in('fell','daune') else .33)+.50*d-(.24 if n in('fell','daune') else .46)*(x-.45)*np.clip(breit/8,.25,1)-(.30 if hinten(NAME[int(k)]) else 0)   # 1 = Licht, 0 = Schatten: Form plus Verlauf von links nach rechts
+            t_=np.clip(t_-.36*gl(wurf[sl],4.5),0,1); H_,M_,D_=[rgb(h) for h in VERLAUF[n]]; a_=np.clip((t_-.52)/.44,0,1)[...,None]; b_=np.clip((.52-t_)/.46,0,1)[...,None]
+            f=M_+(H_-M_)*a_*a_*(3-2*a_)*.92+(D_-M_)*b_*(2-b_)*.95
+            gz=gl(np.clip((nn[sl]@HR_-.945)/.035,0,1)*(1-wurf[sl]),1.3)[...,None]; f=f+(1-f)*gz*(.62 if n in('stahl','stahl2','gold','holz','zunge') else .20 if n in('haut','daune','feder') else .34)   # Schimmer
+            c[sl]=np.where(m[...,None]>0,f,c[sl])
+    else:
+        for k in np.unique(I[al>0]): # Farbflächen: Licht, Grundton, Schatten; Schattenkante je Teil geglättet
+            n=MAT[int(k)]; ys,xs=np.where(I==k); r=int(20*u); sl=np.s_[max(0,ys.min()-r):ys.max()+r,max(0,xs.min()-r):xs.max()+r]; m=(I[sl]==k).astype(np.float32); f=rgb(FARBE[n])
+            if n in FLACH: c[sl][m>0]=f; klein[sl][m>0]=1; continue
+            q={'haut':4.5,'blau':6.5,'leder':4.5,'fell':6,'loewe':6,'kroete':7,'daune':5}.get(n,3.2); lg=g(li[sl]*m,q)/np.maximum(g(m,q),1e-3); s_=np.clip((.30-lg)/.05+.5,0,1)[...,None]; h_=np.clip((lg-.90)/.03+.5,0,1)[...,None]
+            sch=f*(np.array([.72,.68,.66],np.float32) if n in KALT and n!='haut' else np.array([.66,.66,.76],np.float32) if n in('haut','bauch') else np.array([.66,.50,.47],np.float32)); hel=f+(1-f)*(.5 if n in('gold','stahl') else .24); x=(f*(1-h_)+hel*h_)*(1-s_)+sch*s_; c[sl]=np.where(m[...,None]>0,x,c[sl])
     k3=np.ones((3,3),np.uint8); If=I.astype(np.float32); grenze=(cv2.dilate(If,k3)-cv2.erode(If,k3)>.5)&(cv2.dilate(klein,np.ones((5,5),np.uint8))==0)&(cv2.erode(al,k3)>0)
     n_,lb,st,_=cv2.connectedComponentsWithStats(grenze.astype(np.uint8),connectivity=8); ok=st[:,cv2.CC_STAT_AREA]>60*u; ok[0]=False
-    innen=np.clip(g(cv2.dilate(ok[lb].astype(np.float32),K(1.1)),.5),0,1); aus=np.maximum(g(cv2.dilate(al,K(float(os.environ.get('AUSSEN','4.2')))),.5),al); T=np.array([12,16,24],np.float32)/255
+    innen=np.clip(g(cv2.dilate(ok[lb].astype(np.float32),K(3.6 if STIL=='glanz' else 1.1)),.5),0,1)*(.88 if STIL=='glanz' else 1); aus=np.maximum(g(cv2.dilate(al,K(float(os.environ.get('AUSSEN','11' if STIL=='glanz' else '4.2')))),.5),al); T=np.array([10,14,20],np.float32)/255
     def spar(n,c,a): h,w=al.shape; b=np.dstack([c*a[...,None],a]); b=cv2.resize(b,(w//SS,h//SS),interpolation=cv2.INTER_AREA); b[...,:3]/=np.maximum(b[...,3:],1e-3); cv2.imwrite(n,(b.clip(0,1)*255).astype(np.uint8))
     spar(OUT,c,al); ci=c*(1-innen[...,None])+T*innen[...,None]; ci=ci*al[...,None]+T*(1-al[...,None]); spar(OUT[:-4]+'_linie.png',ci,aus)
