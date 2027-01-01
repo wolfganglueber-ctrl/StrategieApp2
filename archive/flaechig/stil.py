@@ -12,16 +12,18 @@ from scipy.ndimage import map_coordinates
 OUT=os.path.abspath(sys.argv[1]); RH=int(sys.argv[2]); SPP=int(sys.argv[3]) if len(sys.argv)>3 else 12; G0=float(sys.argv[4]) if len(sys.argv)>4 else .16
 TEAM=os.environ.get('TEAM','#2f6fed'); A=lambda *a:np.array(a,float); nrm=lambda v:np.asarray(v,float)/np.linalg.norm(v)
 FARBE=dict(blau=TEAM,leder='#a66b38',dunkel='#5a3620',stiefel='#7a4a2c',hose='#5d7444',haut='#f6c9a2',lippe='#9a4f38',gold='#f4c64e',holz='#b9742f',stahl='#cfd8e2',stahl2='#6d7894',sehne='#f4ecd8',weiss='#ffffff',iris='#2a1a10',braue='#5e381c',feder='#f4f2ee',schaft='#6b4426',naht='#ecd6aa',
-    haar='#c98f3c',fell='#e6e6ee',maehne='#8f909e',huf='#34323a',loewe='#d2a05c',quaste='#6b4023',daune='#f6efdf',schnabel='#f0a92c',kralle='#3a2c22',schwinge='#b98544',decke='#d9ab66',bug='#ecca8c',kroete='#7fa23c',warze='#4f6c22',bauch='#eadfa6',zunge='#dd3d82',gift='#b6ff7a',bernstein='#ffd23e')
+    haar='#c98f3c',fell='#e6e6ee',maehne='#8f909e',huf='#34323a',loewe='#d2a05c',quaste='#6b4023',daune='#f6efdf',schnabel='#f0a92c',kralle='#3a2c22',schwinge='#b98544',decke='#d9ab66',bug='#ecca8c',kette='#9aa4ae',bart='#f2f2f6',kristall='#dffaff',stern='#fff0a0',umhang=TEAM,saum='#bcd2ff',kroete='#7fa23c',warze='#4f6c22',bauch='#eadfa6',zunge='#dd3d82',gift='#b6ff7a',bernstein='#ffd23e')
 STIL=os.environ.get('STIL','glanz')   # 'glanz' = Bemalung der alten Spielfiguren (Verlauf, Schimmer, dicke Linie), 'flach' = harte Farbflächen
 # Verläufe hell → Grundton → dunkel, aus js/art.js übernommen (blau wird aus der Spielerfarbe gebildet)
 def misch(h,z,t): a=[int(h[i:i+2],16) for i in(1,3,5)]; b=[int(z[i:i+2],16) for i in(1,3,5)]; return '#%02x%02x%02x'%tuple(round(x+(y-x)*t) for x,y in zip(a,b))
 VERLAUF=dict(blau=('#a9c6ff',TEAM,'#173c96') if TEAM=='#2f6fed' else (misch(TEAM,'#ffffff',.55),TEAM,misch(TEAM,'#000000',.45)),leder=('#c08d5a','#8a5a30','#4d3018'),dunkel=('#6b4a2e','#3c2717','#1d120a'),stiefel=('#8d6142','#5a3a22','#2e1d12'),hose=('#7d8f66','#4a5a38','#26301c'),haut=('#ffe9d2','#f0c29a','#c4875a'),
     stahl=('#ffffff','#c3cbd4','#5a646f'),stahl2=('#aab4bf','#7d8893','#434c56'),gold=('#fff0b8','#eec24c','#a9741c'),holz=('#d39a5a','#a8692c','#5f3713'),sehne=('#fffaf0','#ece2cc','#b3a68a'),feder=('#ffffff','#ecebe8','#a9a9b2'),schaft=('#8a6242','#5a3a22','#331f10'),haar=('#e8b866','#c08a3a','#7a5018'),
     fell=('#ffffff','#cfcfd8','#74747f'),maehne=('#c2c2cb','#8f8f99','#50505a'),huf=('#5a5a62','#2c2c32','#111114'),loewe=('#ecc58a','#c99a58','#7f5526'),quaste=('#8a5a38','#5a3820','#2e1a0c'),daune=('#ffffff','#ece0c8','#a39472'),schnabel=('#ffd877','#efa426','#a9620e'),kralle=('#5a4a3e','#2a201a','#0e0a08'),schwinge=('#dcae6c','#b07c3e','#6e4820'),decke=('#efcd8e','#cf9f58','#8a6029'),bug=('#f8e2b2','#e0b872','#9c7236'),
+    kette=('#dfe4e9','#98a2ac','#434b54'),bart=('#ffffff','#ececf1','#a4a5b4'),umhang=(TEAM,misch(TEAM,'#0b1f5c',.45),misch(TEAM,'#050d2c',.72)),saum=('#ffffff',misch(TEAM,'#ffffff',.65),misch(TEAM,'#ffffff',.2)),
     kroete=('#a3c45a','#5b7a2a','#22330e'),bauch=('#f4ecc0','#e2d597','#9c8c50'),zunge=('#f7689f','#db2777','#86104a'))
-FLACH={'weiss','iris','braue','lippe','naht','warze','bernstein','gift'}   # Farbflecken ohne Schatten und ohne Linie
+FLACH={'weiss','iris','braue','lippe','naht','warze','bernstein','gift','stern','kristall'}   # Farbflecken ohne Schatten und ohne Linie
 KALT={'haut','feder','sehne','weiss','daune','fell'}   # helle Farben: kühler, milderer Schatten
+GLUT=[]   # Leuchten: (Punkt, Radius, Farbe)
 OHNE=set()   # Namen von Teilen, die keinen Schatten werfen
 bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene; S.render.engine='CYCLES'; S.cycles.device='CPU'
 def mat(n): return bpy.data.materials.get(n) or bpy.data.materials.new(n)
@@ -76,6 +78,15 @@ def vieleck(polys,px=24): # Abstand zu einem oder mehreren Vielecken in der Eben
     for p in polys: cv2.fillPoly(im,[np.round((np.array(p,float)-lo)*px).astype(np.int32)],255)
     d=(cv2.distanceTransform(255-im,cv2.DIST_L2,5)-cv2.distanceTransform(im,cv2.DIST_L2,5))/px
     return lambda a,b:(lambda a,b:map_coordinates(d,[((b-lo[1])*px).ravel(),((a-lo[0])*px).ravel()],order=1,mode='nearest').reshape(a.shape))(*np.broadcast_arrays(a,b))
+def rund(p,n=3): # Ecken abrunden; Punkte mit dritter Zahl 1 bleiben spitz
+    p=[(*q,0)[:3] for q in p]
+    for _ in range(n):
+        o=[]
+        for i,b in enumerate(p):
+            a,c=p[i-1],p[(i+1)%len(p)]
+            o+=[b] if b[2] else [tuple(.75*b[k]+.25*a[k] for k in(0,1))+(0,),tuple(.75*b[k]+.25*c[k] for k in(0,1))+(0,)]
+        p=o
+    return [q[:2] for q in p]
 def platte(n,poly,y,dick,m,R=WELT,wolb=0.,rund=.12,g=.5): # flaches Teil in der x/z-Ebene des Rahmens
     f=vieleck([poly]); Q=np.array(poly,float); lo=(Q[:,0].min()-.6,y-dick-1-abs(wolb)*max(abs(Q[:,0]))**2,Q[:,1].min()-.6); hi=(Q[:,0].max()+.6,y+dick+1+abs(wolb)*max(abs(Q[:,0]))**2,Q[:,1].max()+.6)
     iso(n,lambda P:smax(f(P[0],P[2]),np.abs(P[1]-y-wolb*P[0]**2)-dick,rund),lo,hi,m,g,R)
@@ -94,7 +105,7 @@ class Kopf:
         f=np.linspace(1,5.2,420); d=K.gesicht((f,0*f+s_,0*f+h_)); return K.R.w(f[np.where(d>0)[0][0]]+r,s_,h_)
     def fleck(K,n,s_,h_,a,b,m,t,oben=9.):
         iso(n,lambda Q:smax(smax(smax(K.gesicht(Q)-t,(np.sqrt(((Q[1]-s_)/a)**2+((Q[2]-h_)/b)**2)-1)*min(a,b),.02),1-Q[0],.05),Q[2]-oben,.02),(1,s_-a-.4,h_-b-.4),(5.3,s_+a+.4,h_+b+.4),m,.35,K.R)
-    def baue(K,ohren=False,haar=False):
+    def baue(K,ohren=False,haar=False,braue='braue'):
         R=K.R; hl=None if K.hals is None else R.l(A(*K.hals))
         def f(Q):
             d=K.gesicht(Q); d=d if hl is None else smin(d,cap(Q,(-.3,0,-2.5),hl,2.0,2.3),.6)
@@ -106,7 +117,7 @@ class Kopf:
         for k in(-1,1): # ruhige, schmale Augen: kleines Weiß, Oberlid schneidet die Iris an
             s=1.38*k+.05; K.fleck('weiss%d'%k,s,.16,.60,.36,'weiss',.05,.40); K.fleck('iris%d'%k,s+.15,.15,.31,.35,'iris',.09,.38)
             rohr([K.auf(s-.62,.24,.03),K.auf(s-.2,.47,.05),K.auf(s+.3,.47,.05),K.auf(s+.66,.24,.03)],[.07,.13,.13,.07],'braue','lid')
-            rohr([K.auf(.62*k,1.16,.05),K.auf(1.4*k,1.42,.05),K.auf(2.3*k,1.26,0)],[.22,.25,.15],'braue','braue')
+            rohr([K.auf(.62*k,1.16,.05),K.auf(1.4*k,1.42,.05),K.auf(2.3*k,1.26,0)],[.22,.25,.15],braue,'braue')
         if haar: # kurzes Haar mit Scheitel und Strähnen
             def h(Q):
                 w=np.arctan2(Q[1],Q[0]-.2); d=ell(Q,(-.45,0,.95),(4.25,4.1,4.35))-.16*np.cos(9*w+.5*Q[2])
@@ -158,6 +169,8 @@ def ausgabe(x0,x1,z0,z1,dreh=0.,neig=7.):
             t_=np.clip(t_-.36*gl(wurf[sl],4.5),0,1); H_,M_,D_=[rgb(h) for h in VERLAUF[n]]; a_=np.clip((t_-.52)/.44,0,1)[...,None]; b_=np.clip((.52-t_)/.46,0,1)[...,None]
             f=M_+(H_-M_)*a_*a_*(3-2*a_)*.92+(D_-M_)*b_*(2-b_)*.95
             gz=gl(np.clip((nn[sl]@HR_-.945)/.035,0,1)*(1-wurf[sl]),1.3)[...,None]; f=f+(1-f)*gz*(.62 if n in('stahl','stahl2','gold','holz','zunge') else .20 if n in('haut','daune','feder') else .34)   # Schimmer
+            if n=='kette': # Kettengeflecht: versetzte Ringe wie in der alten Zeichnung
+                yy,xx=np.mgrid[sl[0].start:sl[0].start+m.shape[0],sl[1].start:sl[1].start+m.shape[1]].astype(np.float32)/(u*23.9); row=np.floor(yy/.85); qx=(xx/.95+.5*(row%2))%1-.5; qy=(yy/.85)%1-.5; ring=np.exp(-((np.sqrt(qx**2+qy**2)-.40)/.10)**2); f=f*(1-.42*ring[...,None])
             c[sl]=np.where(m[...,None]>0,f,c[sl])
     else:
         for k in np.unique(I[al>0]): # Farbflächen: Licht, Grundton, Schatten; Schattenkante je Teil geglättet
@@ -169,4 +182,9 @@ def ausgabe(x0,x1,z0,z1,dreh=0.,neig=7.):
     n_,lb,st,_=cv2.connectedComponentsWithStats(grenze.astype(np.uint8),connectivity=8); ok=st[:,cv2.CC_STAT_AREA]>60*u; ok[0]=False
     innen=np.clip(g(cv2.dilate(ok[lb].astype(np.float32),K(3.6 if STIL=='glanz' else 1.1)),.5),0,1)*(.88 if STIL=='glanz' else 1); aus=np.maximum(g(cv2.dilate(al,K(float(os.environ.get('AUSSEN','11' if STIL=='glanz' else '4.2')))),.5),al); T=np.array([10,14,20],np.float32)/255
     def spar(n,c,a): h,w=al.shape; b=np.dstack([c*a[...,None],a]); b=cv2.resize(b,(w//SS,h//SS),interpolation=cv2.INTER_AREA); b[...,:3]/=np.maximum(b[...,3:],1e-3); cv2.imwrite(n,(b.clip(0,1)*255).astype(np.uint8))
-    spar(OUT,c,al); ci=c*(1-innen[...,None])+T*innen[...,None]; ci=ci*al[...,None]+T*(1-al[...,None]); spar(OUT[:-4]+'_linie.png',ci,aus)
+    spar(OUT,c,al); ci=c*(1-innen[...,None])+T*innen[...,None]; ci=ci*al[...,None]+T*(1-al[...,None])
+    vorn=np.isin(I,[i for i,n in MAT.items() if n=='kristall'])
+    for p,ra,fa in GLUT:
+        q=dr.T@A(*p); cx=(q[0]-x0)/BRT*al.shape[1]; cy=(.5-((q[2]-(z0+z1)/2)*math.cos(e)+q[1]*math.sin(e))/HZ)*al.shape[0]; yy,xx=np.mgrid[:al.shape[0],:al.shape[1]]; d=np.sqrt((xx-cx)**2+(yy-cy)**2)/(ra*u*23.9); w=np.where(vorn,0,np.clip((1-d)*1.25,0,1)**1.1)[...,None].astype(np.float32); fa_=rgb(fa)*(1-np.clip(1.25-d*2,0,1)[...,None])+np.clip(1.25-d*2,0,1)[...,None]
+        na=w[...,0]+aus*(1-w[...,0]); ci=(fa_*w+ci*aus[...,None]*(1-w))/np.maximum(na,1e-3)[...,None]; aus=na
+    spar(OUT[:-4]+'_linie.png',ci,aus)

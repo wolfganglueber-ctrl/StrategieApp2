@@ -206,14 +206,16 @@ Startwerte und Kampfformel (Commit e094f32, 16.10.) stammen aus dem Vorbild *The
   7. Wenn Wolfgang selbst testet: „keine Screenshots nötig“.
 
 # Offene Aufgaben
-- **NEUER FIGURENSTIL: neue Formen, alte Bemalung (Wunsch von Wolfgang, 2.1.2027; als Bild gezeigt, wartet auf Rückmeldung). Alle neuen Figuren so machen:**
+- **NEUER FIGURENSTIL: neue Formen, alte Bemalung (Wunsch von Wolfgang, 2.1.2027; von ihm FREIGEGEBEN). Alle neuen Figuren so machen:**
   - Formen: realistischer, zusammenhängender Körper (Arme, Beine aus einem Stück). Nie eine Linie quer durch einen Arm oder ein Bein.
   - Bemalung wie die alten Figuren: weiche Verläufe von hell links nach dunkel rechts, weißer Schimmer, kräftige dunkle Linie; abgewandte Beine dunkler. Farben aus `js/art.js`.
   - Die Zwischenfassung mit harten Farbflächen (erst gelobt, dann durch diese ersetzt) liegt in `archive/flaechig/flach/` und entsteht mit `STIL=flach`.
   - Haltung, Farben und Umriss der alten Spielfigur beibehalten (Charakter!), Hände groß, Waffen kräftig.
   - Augen klein und ruhig, nicht glubschig.
-  - Baukasten: `archive/flaechig/stil.py` (Formen, Farben, Kopf, Faust, Ausgabe), `reiter.py` (Reiter, Arm, Bein). Aufruf: `python ritter.py bild.png 1600 6 .16` (ca. 40–80 s, Spielerfarbe über `TEAM=#rrggbb`; Vorschau schneller mit `900 4 .3`), Ergebnis ist `bild_linie.png`. Braucht bpy, scikit-image, scipy, opencv-python-headless. Vergleichsbild: `vergleich.cjs`.
-  - Fertig als Bild (Stufe 0, blau, NICHT im Spiel): `schuetze`, `ritter`, `greif` (Greifenreiter), `kroete` (Riesenkröte der Hexer). Warten auf Wolfgangs Rückmeldung.
+  - Baukasten: `archive/flaechig/stil.py` (Formen, Farben, Kopf, Faust, Ausgabe), `reiter.py` (Oberkörper, Arm, Bein), `mensch.py` (Fußvolk: Beine, Umhang, Waffenrock, Kapuze, Helm, Speer), `pferd.py` (Pferd, Fellfarbe über `VERLAUF`). Aufruf: `python ritter.py bild.png 1600 6 .16` (ca. 40–80 s, Spielerfarbe über `TEAM=#rrggbb`; Vorschau schneller mit `900 4 .3`), Ergebnis ist `bild_linie.png`. Braucht bpy, scikit-image, scipy, opencv-python-headless. Vergleichsbild: `vergleich.cjs`.
+  - Freigegeben als Bild (Stufe 0, blau, NICHT im Spiel): `schuetze`, `ritter`, `greif` (Greifenreiter), `kroete` (Riesenkröte der Hexer).
+  - Gezeigt, wartet auf Rückmeldung: `krieger`, `waechter`, `reiterei` (leichter Reiter), `magier` (Zauberer). Bild: `archive/flaechig/vergleich2.webp`.
+  - Beschlossen: eingebaut wird erst, wenn das Königreich vollständig ist.
   - Für den Einbau fehlen: alle Spielerfarben, Entwicklungsstufen, übrige Figuren, Bildgröße/Tempo; alte Zeichnungen behalten. Maßstab und Bodenhöhe je Figur stehen in `vergleich.cjs` (Tabelle `F`).
 - **Entwurf „schlicht 3D“ (überholt: Wolfgang fand die alte Figur charaktervoller):** Bogenschütze als zusammenhängender 3D-Körper in den Farben und im einfachen Stil der alten Figur, kaum Textur. `archive/schlicht-3d/schuetze.py` (`python schuetze.py bild.png 1600 32 .12`, ca. 30 s; Spielerfarbe über `TEAM=#rrggbb`) erzeugt Fassung A (ohne Linien) und B (`_linie`, feine Außenlinie, nie Linien innerhalb eines Körperteils). Braucht Python-Pakete bpy, scikit-image, opencv. Für den Einbau fehlen: alle Spielerfarben, Entwicklungsstufen, die übrigen Figuren im selben Stil, Bildgröße/Tempo.
 - **Entwurf „ohne Umrandung“ (von Wolfgang abgelehnt: Formen liegen falsch übereinander, Linie kreuzt den Arm):** alte gezeichnete Figuren, schwarze Umrisse durch weiche Schatten, Falten und Struktur ersetzt. `archive/ohne-umrandung/`: `patch.py` (`python3 patch.py js/art.js ZIEL.js` erzeugt eine geänderte Kopie, Schalter `setSoft(true)`), `vergleich.js`, `vergleich.webp`. Für den Einbau fehlen: Figuren mit eigenen Umrissen (Troll, Schwarzer Ritter u. a.), alle Völker und Stufen prüfen, Tempo am Handy messen (viele Schatten, Figuren evtl. zwischenspeichern).
