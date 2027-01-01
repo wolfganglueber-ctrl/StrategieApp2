@@ -242,6 +242,7 @@ Startwerte und Kampfformel (Commit e094f32, 16.10.) stammen aus dem Vorbild *The
 
 - **Rückmeldung abwarten (1.61/1.62, realistische Bilder):** Gefallen Lichtritter und Urdrache auf dem Handy? Passt der Urdrache neben den gezeichneten Figuren?
 - Angebot offen (fotorealistisch weitermachen, nicht zugesagt): Höhle des Urdrachen (`drawLair`, noch alter Zeichenstil, schnell); steckendes Schwert, Pfeile und Funken am Urdrachen (mit 1.62 weggefallen); Einheit „Drache“ (`drawDragon`, vier Völker, Spielerfarben, deutlich mehr Arbeit).
+- **Bogenschütze fotorealistisch (Wunsch Wolfgang, 01.01.): ENTWURF, noch nicht im Spiel, wartet auf sein Ja.** Nur Königreich (die anderen Völker haben keine Bogenschützen). Altes Design (`case 'archer'` in js/art.js) muss erhalten bleiben. Bauplan `archive/bogenschuetze-realistisch/archer.py` (`python archer.py bild.png 1100 16`, ~1 Min.; Probebild `… 760 8 R,G,B 1.5 full|kopf`, 30 s; R,G,B = Spielerfarbe linear). Beim Einbau zu klären: auf Kartengröße sind Bogen und Sehne zu dünn (dicker bauen), Schattenrand weich machen wie in `einbau.py` beim Urdrachen, ein Bild je Spielerfarbe, Entwicklungsstufen (ab Stufe 4 Kettenhemd, Feuerpfeil, Langbogen).
 - Urdrache 1.62: alle drei Phasen in der Handy-Ansicht geprüft, aber kein ganzer Bosskampf mit dem neuen Bild durchgespielt.
 - Blender in der Cloud-Sitzung (muss je Sitzung neu installiert werden, ~400 MB): `uv venv -p 3.13 v`, `uv pip install -p v/bin/python bpy==5.2.6 scikit-image scipy pillow`. Ablauf: Bild im Chat zeigen, nach Wolfgangs Ja einbauen.
 
