@@ -39,11 +39,11 @@ if WER=='schuetze':
     s=tausch(s,("SURF={}","SURF={}"+"\nTEX=%r"%TEX),("TEAM=tuple(","TEAM=(.008,.060,.50) or tuple("),
         ("# ---------- Skelett","EXTRA\n# ---------- Skelett"),("o.is_shadow_catcher=True","o.hide_render=True"),
         ("(.155,.062,.022)","(.26,.075,.016)"),("(.050,.022,.010),.42","(.090,.026,.008),.30"),("(.070,.032,.014),.45","(.14,.045,.012),.32"),("(.12,.060,.028),.55,.5","(.20,.085,.030),.4,.5"),("(.050,.058,.030)","(.045,.10,.028)"),
-        ("(.090,.032,.011),(.25,.115,.042)","(.16,.045,.010),(.46,.19,.05)"),("(.80,.50,.17),.26","(1.,.62,.13),.2"),("(.085,.036,.013),.42","(.022,.016,.014),.3"),("(.050,.022,.010),.5","(.010,.007,.006),.5"),
-        ("(.10,0,-.006),(.100,.0665,.1005)","(.098,0,-.004),(.108,.0745,.110)"),("br=.0150*","br=.0215*"),("string=plain('string',(.62,.55,.42)","string=plain('string',(.95,.88,.70)"),(",.6); hornm=",",.6,Emission_Color=(.9,.8,.6,1),Emission_Strength=.35); hornm="),("NK],.0019","NK],.0048"),("(.3,K(c,.45)),(.7,K(c,1.1))","(.3,K(c,.80)),(.7,K(c,1.05))"),("(.5,0),(.75,1)),.35),col,K(c,.42)","(.5,0),(.75,1)),.06),col,K(c,.42)"),("(.50,0),(.72,1)),.38)","(.50,0),(.72,1)),.06)"),(".85,.008)",".25,.008)"),("default_value=.8\ncam","default_value=.5\ncam"),("AH],.0042","AH],.0066"),("tube(g,.0178","tube(g,.0245"),("[.0056,.0046]","[.0095,.0080]"),("u*.0175","u*.030"),("AD*.058","AD*.085"),("v*.0035","v*.008"),("B_+AD*.006","B_+AD*.010"),(",.095,.017,roll=.6",",.13,.027,roll=.6"),
-        ("GR=.0165","GR=.0215"),(".0192,tan",".0262,tan"))
+        ("(.10,-.20,1.35),(.72,.09,1.62)","(.10,-.25,1.35),(.72,.09,1.62)"),("(-.54,-.24,1.34)","(-.54,-.28,1.34)"),("(.50,-.14,1.40)","(.48,-.25,1.38)"),("(-.34,-.22,1.48)","(-.36,-.28,1.46)"),("(.75+.9*ne)","(.75+.35*ne)"),("d=smax(d,-op,.004); return smax(d,hem-Z,.003)","d=smax(d,-np.minimum(op,ell(l,(.085,0,-.066),(.085,.074,.050))),.004); return smax(d,hem-Z,.003)"),("CANT=math.radians(7)","CANT=math.radians(1)"),("HL=A(.785,-.125,1.520)","HL=A(.785,-.170,1.520)"),("ER=A(-.435,-.115,1.560); WR=A(-.170,-.140,1.573); NOCK=A(-.045,-.152,1.573)","ER=A(-.435,-.140,1.560); WR=A(-.170,-.192,1.573); NOCK=A(-.045,-.204,1.573)"),("HC=A(.012,-.018,1.668); YAW=math.radians(-34)","HC=A(.078,-.012,1.672); YAW=math.radians(-46)"),("(.090,.032,.011),(.25,.115,.042)","(.16,.045,.010),(.46,.19,.05)"),("(.80,.50,.17),.26","(1.,.62,.13),.2"),("(.085,.036,.013),.42","(.022,.016,.014),.3"),("(.050,.022,.010),.5","(.010,.007,.006),.5"),
+        ("(.10,0,-.006),(.100,.0665,.1005)","(.098,0,-.004),(.108,.0745,.110)"),("br=.0150*","br=.0300*"),("string=plain('string',(.62,.55,.42)","string=plain('string',(.95,.88,.70)"),(",.6); hornm=",",.6,Emission_Color=(.9,.8,.6,1),Emission_Strength=.35); hornm="),("NK],.0019","NK],.0058"),("(.3,K(c,.45)),(.7,K(c,1.1))","(.3,K(c,.80)),(.7,K(c,1.05))"),("(.5,0),(.75,1)),.35),col,K(c,.42)","(.5,0),(.75,1)),.06),col,K(c,.42)"),("(.50,0),(.72,1)),.38)","(.50,0),(.72,1)),.06)"),(".85,.008)",".25,.008)"),("default_value=.8\ncam","default_value=.5\ncam"),("AH],.0042","AH],.0088"),("tube(g,.0178","tube(g,.0330"),("[.0056,.0046]","[.0135,.0110]"),("u*.0175","u*.042"),("AD*.058","AD*.115"),("v*.0035","v*.011"),("B_+AD*.006","B_+AD*.010"),(",.095,.017,roll=.6",",.15,.036,roll=.6"),
+        ("GR=.0165","GR=.0215"),(".0192,tan",".0350,tan"))
     EXTRA='''
-ranke(jerk,.012,.852,.36,.86,1.40,True); ranke(dark,.02,.02,.20,1.2,3); ranke(blueD,0,1.338,.30,1.36,1.47,True); ranke(boot,.0,.05,.24,.12,.38,True)
+ranke(jerk,.012,.665,.42,.67,1.215,True); ranke(dark,.02,.02,.20,1.2,3); ranke(blueD,0,1.151,.36,1.173,1.30,True); ranke(boot,.0,.03,.26,.09,.285,True)
 '''
     # Goldborten an Kapuze, Kragen, Waffenrock, Wams
     BORTE='''
@@ -52,7 +52,7 @@ hm=lambda P:1.335+.020*np.cos(th(P)*2+1)+.03*np.clip(np.abs(P[0])-.12,0,1)+.011
 def hood0(P): return hood([P[0],P[1],P[2]])
 iso('bK',lambda P:smax(smax(hood0([P[0],P[1],np.maximum(P[2],hm(P)+.002)])-.004,np.abs(P[2]-hm(P))-.0095,.003),-1e0+0*P[0],.001),(-.33,-.26,1.29),(.33,.23,1.42),.0026,brass)
 def rand(P):
-    l=toH(P); op=ell(l,(.098,0,-.004),(.108,.0745,.110)); d=hoodo(P)-.006; return smax(smax(np.abs(d)-.0045,np.abs(op-.006)-.0062,.003),-l[0]-.02,.002)
+    l=toH(P); op=ell(l,(.098,0,-.004),(.108,.0745,.110)); d=hoodo(P)-.006; return smax(smax(smax(np.abs(d)-.0045,np.abs(op-.006)-.0062,.003),-l[0]-.02,.002),np.maximum(.004-face(l),-.030-l[2]),.002)
 iso('bG',rand,(-.10,-.19,1.50),(.16,.14,1.83),.0022,brass)
 iso('bT',lambda P:smax(tunic([P[0],P[1],np.maximum(P[2],.722)])-.0035,np.abs(P[2]-.724)-.0085,.003),(-.33,-.27,.69),(.33,.27,.75),.0026,brass)
 iso('bW',lambda P:smax(jerkin([P[0],P[1],np.maximum(P[2],.853)])-.0035,np.abs(P[2]-.853)-.0075,.003),(-.30,-.23,.82),(.30,.23,.88),.0026,brass)
@@ -60,8 +60,43 @@ for a,b_,r0,r1 in((bA,bB,.0535,.0420),(rA,rB,.0530,.0420)):
     o,dv,u,v,L_=frame(a,b_)
     for f_ in(.02,.98): c0=a+dv*L_*f_; tube(np.array([c0+(u*math.cos(t)+v*math.sin(t))*(r0+(r1-r0)*f_+.002) for t in np.linspace(0,2*math.pi,49)]),.0052,brass,10)
 '''
+    # Gedrungene Spielfigur: kurze kräftige Beine, breiter Rumpf, dicke Arme, großer Kopf, große Hände
+    STAUCH='''
+SENK=.187; KOPF=1.36
+def ss(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
+def tief(V): V=V.copy(); z=V[:,2]; V[:,2]=np.where(z<.72,z*.74,z-SENK); return V
+def seg(V,a,b): d=b-a; t=np.clip((V-a)@d/(d@d),0,1)[:,None]; return a+t*d
+def warp(V,name,mat):
+    V=np.asarray(V,float).copy(); arm=min_arm(V); nah=np.linalg.norm(V-arm,axis=1)
+    if name[:3] in('slL','slR','brL','brR') or (mat in('tan','brass') and nah.max()<.075 and name[:2] not in('bG','bK')):
+        for S0 in(SL,SR): w_=1-.0*V[:,:1]
+        k=1+.30*ss(.10,.22,np.minimum(np.linalg.norm(V-SL,axis=1),np.linalg.norm(V-SR,axis=1)))[:,None]; return tief(arm+(V-arm)*k)
+    if name.startswith('handL'): return tief(HL+(V-HL)*(1+.42*(1-ss(.055,.10,HL[0]-V[:,0])))[:,None])
+    if name.startswith('handR'): return tief(NOCK+(V-NOCK)*1.34)
+    if mat in('yew','hornm','string','shaft','steel','fW','fB') and V[:,1].max()<.03 and V[:,2].max()>1.3 or name.startswith('tip') or V[:,0].min()>.62: return tief(V)
+    z=V[:,2]; x=V[:,0]
+    b=(1+.17*ss(.60,.76,z)*(1-ss(1.47,1.56,z))*(1-ss(.20,.32,np.abs(x))))[:,None]; V[:,0]*=b[:,0]; V[:,1]*=1+(b[:,0]-1)*.2
+    sd=np.sign(x+1e-9); cx=sd*np.interp(z,[0,.5,.9],[.205,.165,.09]); f=1+.30*(1-ss(.62,.76,z)); V[:,0]=np.where(z<.76,cx*1.10+(x-cx)*f,V[:,0]) if z.min()<.60 else V[:,0]; V[:,1]=V[:,1]*np.where(z<.76,f,1) if z.min()<.60 else V[:,1]
+    h=ss(1.50,1.60,z)*(1-ss(.15,.23,np.hypot(x-HC[0],V[:,1]-HC[1]))); c0=A(HC[0]-.01,HC[1]+.0,1.515); k=(1+(KOPF-1)*h)[:,None]; V=c0*h[:,None]+(V-c0*h[:,None])*k+np.outer(h,A(0,.035,0)); return tief(V)
+def min_arm(V):
+    c=np.stack([seg(V,SL,EL),seg(V,EL,WL+A(.02,0,0)),seg(V,SR,ER),seg(V,ER,WR+A(.02,0,0))]); return c[np.linalg.norm(c-V,axis=2).argmin(0),np.arange(len(V))]
+for o in list(bpy.data.objects):
+    if o.type not in('MESH','CURVE'): continue
+    bpy.context.view_layer.update(); M=np.array(o.matrix_world); m_=o.data.materials[0].name if o.data.materials else ''
+    if o.type=='MESH':
+        n_=len(o.data.vertices); V=np.zeros(n_*3); o.data.vertices.foreach_get('co',V); V=V.reshape(-1,3)@M[:3,:3].T+M[:3,3]
+        V=warp(V,o.name,m_) if not o.name.startswith('Sphere') or m_!='eye' else (lambda c:tief(np.array(warp_k(c)))[0]+(V-c)*KOPF)(M[:3,3])
+        o.data.vertices.foreach_set('co',V.ravel()); o.data.update(); o.matrix_world=__import__('mathutils').Matrix.Identity(4)
+    else:
+        for sp in o.data.splines:
+            n_=len(sp.points); V=np.zeros(n_*4); sp.points.foreach_get('co',V); V=V.reshape(-1,4); V[:,:3]=warp(V[:,:3],'h','hair'); sp.points.foreach_set('co',V.ravel())
+'''
+    STAUCH=STAUCH.replace('for o in list(bpy','''def warp_k(c):
+    c0=A(HC[0]-.01,HC[1],1.515); return [c0+(c-c0)*KOPF+A(0,.035,0)]
+for o in list(bpy''',1)
+    s=tausch(s,("# ---------- Boden, Licht, Kamera",STAUCH+"\n# ---------- Boden, Licht, Kamera"),("'full':(A(.20,0,1.10),1.90,2.44)","'full':(A(.20,0,.99),1.90,2.26)"))
     s=tausch(s,("# ---------- Hände",BORTE+"\n# ---------- Hände"),("EXTRA\n",GEM+EXTRA))
-    s=s.replace("w=bpy.data.worlds.new('w')","area((0,-4,3.2),(0,0,1.2),.5,60,(1,1,1)); lp=bpy.data.lights.new('sp','SPOT'); lp.energy=34; lp.spot_size=.25; lp.spot_blend=.6; lp.color=(1,.93,.84); lo_=bpy.data.objects.new('sp',lp); S.collection.objects.link(lo_); pz=Vector((.62,-1.25,1.60)); lo_.location=pz; lo_.rotation_euler=(Vector(tuple(hw(.06,0,-.01)))-pz).to_track_quat('-Z','Y').to_euler(); w=bpy.data.worlds.new('w')")
+    s=s.replace("w=bpy.data.worlds.new('w')","area((0,-4,3.2),(0,0,1.2),.5,60,(1,1,1)); lp=bpy.data.lights.new('sp','SPOT'); lp.energy=40; lp.spot_size=.30; lp.spot_blend=.6; lp.color=(1,.93,.84); lo_=bpy.data.objects.new('sp',lp); S.collection.objects.link(lo_); pz=Vector((.62,-1.25,1.46)); lo_.location=pz; lo_.rotation_euler=(Vector(tuple(hw(.06,0,-.01)+A(.01,.03,-.13)))-pz).to_track_quat('-Z','Y').to_euler(); w=bpy.data.worlds.new('w')")
     alt=sys.argv; sys.argv=[d,OUT,str(RH),SPP,'0,0,0',GIT,'full']; TIEF=(8.,2.); EXPO=.15
     os.environ.get('NUR') or exec(compile(s+RENDER,d,'exec'),globals())
     DK,NK_=.018,.30
