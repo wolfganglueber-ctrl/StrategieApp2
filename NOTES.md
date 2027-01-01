@@ -2,7 +2,7 @@
 Spiel-Link: https://claude.ai/artifact/DSHgsarxYi3z7aj65QHMEA (wird bei /fertig aktualisiert)
 
 Version 1.62 (package.json 1.6.2, Branch `claude/beautiful-maxwell-s9o66a`), Name **KnightyKnight** (intern weiter `hexkrone`), spielbar im Browser/als PWA.
-- Spielmodi: Kampagne, Burgverteidigung (30 Wellen), Freies Spiel mit Schutzgott „Lichtritter“ (1.59/1.60, Schalter, KI ab Stufe 4), **Bosskampf** gegen den Urdrachen (1.56–1.58: drei Phasen, rote Felder eine Runde vorher, zieht ab Runde 15 los, 2 Stadtstufen je Angriff), Freies Spiel. Nebel-Schalter gilt für alle Modi ab dem nächsten neuen Spiel.
+- Spielmodi: Kampagne, Burgverteidigung (30 Wellen), Freies Spiel mit Schutzgott „Lichtritter“ (1.59/1.60, realistisches Porträt 1.61, Schalter, KI ab Stufe 4), **Bosskampf** gegen den Urdrachen (1.56–1.58, fotorealistisch seit 1.62: drei Phasen, rote Felder eine Runde vorher, zieht ab Runde 15 los, 2 Stadtstufen je Angriff), Freies Spiel. Nebel-Schalter gilt für alle Modi ab dem nächsten neuen Spiel.
 - KI-Stufen 5/6 verteidigen bedrohte Städte früh (1.49). Klänge: alte Klänge als Standard, neu nur Heerhorn (Zug beenden) und Sägen (Stadtausbau).
 - Hexkarte (Wiese, Wald, Hügel, Gebirge, See, Lehm), 5 Kartengrößen (Riesig, Gewaltig, Kolossal, Gigantisch, Episch), 5 Landschaften, Karten-Code, Nebel; Städte immer mit ≥ 4 freien Feldern Abstand, Regler „Siedlungsdichte“ 0–100 % (Abstand 8 … 4 freie Felder, Anzahl nach Fläche); Kampagne mit 50 Leveln, Freies Spiel, 10 Speicherplätze, Rückgängig.
 - Wirtschaft: Felder im inneren Ring liefern immer, äußerer Ring je Rohstoff mit Bauernhof/Holzfäller/Mine/Kelterei; 5 Stadtstufen (×1 … ×5, Ausbau 32/8/8 … 74/29/29, Bauplätze 2/3/4/5/6 – Mauer, Türme, Wirtschaft zählen nicht; Versorgung 3/5/7/9/11); Pflug/Sägewerk/Bergbau +50 %; Wiese bearbeiten; Mana aus Traubenhainen/Turm der Weisen.
@@ -240,6 +240,11 @@ Startwerte und Kampfformel (Commit e094f32, 16.10.) stammen aus dem Vorbild *The
   - Bosse: Angriffe werden eine Runde vorher als rote Felder angekündigt; 3 Phasen, Schaden endet je Runde an der Phasengrenze; Schwachstelle/Diener; Belohnung Relikt. Varianten: Weltboss am Ende jeder Kampagnenwelt, neutraler Wächter im Freien Spiel (Schalter), erwachender Weltboss, Bosse der Burgverteidigung.
   - Vorschlag Reihenfolge: 1. Schutzgott klein (1 Gott, 6 Wunder), 2. ein Boss im Freien Spiel, 3. KI-Götter, 4. Kampagnenbosse.
 
+- **Rückmeldung abwarten (1.61/1.62, realistische Bilder):** Gefallen Lichtritter und Urdrache auf dem Handy? Passt der Urdrache neben den gezeichneten Figuren?
+- Angebot offen (fotorealistisch weitermachen, nicht zugesagt): Höhle des Urdrachen (`drawLair`, noch alter Zeichenstil, schnell); steckendes Schwert, Pfeile und Funken am Urdrachen (mit 1.62 weggefallen); Einheit „Drache“ (`drawDragon`, vier Völker, Spielerfarben, deutlich mehr Arbeit).
+- Urdrache 1.62: alle drei Phasen in der Handy-Ansicht geprüft, aber kein ganzer Bosskampf mit dem neuen Bild durchgespielt.
+- Blender in der Cloud-Sitzung (muss je Sitzung neu installiert werden, ~400 MB): `uv venv -p 3.13 v`, `uv pip install -p v/bin/python bpy==5.2.6 scikit-image scipy pillow`. Ablauf: Bild im Chat zeigen, nach Wolfgangs Ja einbauen.
+
 # Nächster Schritt
 **Städte-Design (Wolfgangs Entscheidung, noch nicht umgesetzt), in dieser Reihenfolge, Bilder je Schritt zuerst im Chat zeigen:**
 1. ERLEDIGT in 1.28 (mit Wolfgangs Änderungen, siehe 1.28). Dorf/Stadt (`drawCity` in js/art.js) – Stufe an Material + Wahrzeichen erkennbar: 1 Weiler (2–3 Holzhütten, Strohdach, Erdboden, Lattenzaun, Brunnen) · 2 Dorf (4–5 Fachwerkhäuser, Dorfplatz, Holzpalisade, Fahne) · 3 Marktflecken (Steinhäuser mit Ziegeldach, Pflaster, Kapelle mit Glockenturm, Marktstände) · 4 Stadt (dichte zweistöckige Häuser, Rathausturm, Kirche) · 5 Großstadt (Häuserring, Kathedrale mit 2 Türmen, Banner). Sterne bleiben zusätzlich. Bessere Texturen: Pflastersteine, Ziegel-/Schindelreihen, Mauerwerk/Fachwerk, leuchtende Fenster.
@@ -248,9 +253,9 @@ Startwerte und Kampfformel (Commit e094f32, 16.10.) stammen aus dem Vorbild *The
 4. Völker-Baustile erst später (vorerst einheitlich).
 Vergleichsbild heute: `scratchpad/staedte.mjs` rendert Stufe 1–5 (Dorf, mit Mauer, Hauptstadt) über `import('/js/art.js')`.
 
-**In einem Satz:** Rückmeldung zum Schutzgott (1.60) und zum Bosskampf holen und Werte nachstellen, danach Städte-Plan Schritt 2 (wachsende Burg der Hauptstadt, Holzburg → Königsburg) mit Bildern im Chat vorschlagen.
+**In einem Satz:** Rückmeldung zu den realistischen Bildern (1.61/1.62), zum Schutzgott und zum Bosskampf holen, dann fragen, ob weitere Figuren (zuerst die Höhle) fotorealistisch werden oder die wachsende Burg der Hauptstadt (Städte-Plan Schritt 2) drankommt.
 
-Stand 1.62 fertig: zuerst Rückmeldung zu 1.41–1.60 (vor allem Bosskampf: Leben, Tempo) abfragen, dann Hauptstadt-Burg vorschlagen. Älter – Stand 1.40: Wolfgang hat in dieser Sitzung noch nicht gewählt, womit es weitergeht (Vorschlag: Hauptstadt-Burg). Älter – Stand 1.29 (Städte nach Stufen, Mauer ohne Türme; Bedienung: Einheitenknöpfe verrutschen nicht, Türme/Wälle nacheinander setzen; Siedlungen selbst gründen: Kreis mit Abstand 5 zu eigenen Städten, eine je Runde, ältere Gebiete bleiben, steigende Kosten). Wolfgang probiert den Modus aus und gibt Rückmeldung. Danach Tierbeine nach dem Wolf-Vorbild auf Pferd, Greif und Raptor übertragen oder Spielthemen (Magier-Besonderheiten, Burgverteidigung Schritt 2).
+Stand 1.62 fertig: zuerst Rückmeldung zu 1.41–1.62 (vor allem Bosskampf: Leben, Tempo) abfragen, dann Hauptstadt-Burg vorschlagen. Älter – Stand 1.40: Wolfgang hat in dieser Sitzung noch nicht gewählt, womit es weitergeht (Vorschlag: Hauptstadt-Burg). Älter – Stand 1.29 (Städte nach Stufen, Mauer ohne Türme; Bedienung: Einheitenknöpfe verrutschen nicht, Türme/Wälle nacheinander setzen; Siedlungen selbst gründen: Kreis mit Abstand 5 zu eigenen Städten, eine je Runde, ältere Gebiete bleiben, steigende Kosten). Wolfgang probiert den Modus aus und gibt Rückmeldung. Danach Tierbeine nach dem Wolf-Vorbild auf Pferd, Greif und Raptor übertragen oder Spielthemen (Magier-Besonderheiten, Burgverteidigung Schritt 2).
 
 Ab 1.22: Tierbeine immer nach dem Wolf-Vorbild (Vorderbein gerade, Hinterbein mit Sprunggelenk nach hinten, Pfote nach vorn, keine Trennlinien an Übergängen). Als Nächstes Wolfgang fragen: Beinform auf Pferd, Greif, Raptor usw. übertragen oder Spielthemen (Magier-Besonderheiten, Burgverteidigung Schritt 2). Große Einzelvorschau: `scratchpad/nah.mjs` (Wikinger) / `nahk.mjs` (Königreich).
 
