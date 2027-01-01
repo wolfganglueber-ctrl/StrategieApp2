@@ -1,0 +1,148 @@
+# DER STIL (von Wolfgang am 1.1.2027 freigegeben): klare Farbflächen, harter Schatten von links oben, kräftige Außenlinie,
+# innen nur Linien, wo wirklich ein Teil vor einem anderen liegt. Jeder Körper besteht aus EINEM Stück (Abstandsfunktionen, weich verschmolzen).
+# Benutzung: from stil import *; Teile mit iso()/rohr()/kugel()/platte() anlegen; am Ende ausgabe(x0,x1,z0,z1,drehung).
+# Aufruf jeder Figur: python FIGUR.py AUSGABE.png HÖHE [SAMPLES] [GITTER] → AUSGABE.png (ohne Linien), AUSGABE_linie.png (mit Linien, = Spielfassung)
+# Achsen: +X Bild rechts, -Y zum Betrachter, +Z oben; 1 Einheit = 1 Spieleinheit, Boden bei z=0. Farben nur aus FARBE.
+import sys, os, math, numpy as np, bpy, cv2
+from concurrent.futures import ThreadPoolExecutor
+from mathutils import Vector
+from skimage.measure import marching_cubes
+from scipy.ndimage import map_coordinates
+OUT=os.path.abspath(sys.argv[1]); RH=int(sys.argv[2]); SPP=int(sys.argv[3]) if len(sys.argv)>3 else 12; G0=float(sys.argv[4]) if len(sys.argv)>4 else .16
+TEAM=os.environ.get('TEAM','#2f6fed'); A=lambda *a:np.array(a,float); nrm=lambda v:np.asarray(v,float)/np.linalg.norm(v)
+FARBE=dict(blau=TEAM,leder='#a66b38',dunkel='#5a3620',stiefel='#7a4a2c',hose='#5d7444',haut='#f6c9a2',lippe='#9a4f38',gold='#f4c64e',holz='#b9742f',stahl='#cfd8e2',stahl2='#6d7894',sehne='#f4ecd8',weiss='#ffffff',iris='#2a1a10',braue='#5e381c',feder='#f4f2ee',schaft='#6b4426',naht='#ecd6aa',
+    haar='#c98f3c',fell='#e6e6ee',maehne='#8f909e',huf='#34323a',loewe='#d2a05c',quaste='#6b4023',daune='#f6efdf',schnabel='#f0a92c',kralle='#3a2c22',schwinge='#b98544',decke='#d9ab66',bug='#ecca8c',kroete='#7fa23c',warze='#4f6c22',bauch='#eadfa6',zunge='#dd3d82',gift='#b6ff7a',bernstein='#ffd23e')
+FLACH={'weiss','iris','braue','lippe','naht','warze','bernstein','gift'}   # Farbflecken ohne Schatten und ohne Linie
+KALT={'haut','feder','sehne','weiss','daune','fell'}   # helle Farben: kühler, milderer Schatten
+OHNE=set()   # Namen von Teilen, die keinen Schatten werfen
+bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene; S.render.engine='CYCLES'; S.cycles.device='CPU'
+def mat(n): return bpy.data.materials.get(n) or bpy.data.materials.new(n)
+# ---------- Formen ----------
+def smin(a,b,k): h=np.clip(.5+.5*(b-a)/k,0,1); return b+(a-b)*h-k*h*(1-h)
+def smax(a,b,k): return -smin(-a,-b,k)
+def cap(P,a,b,r0,r1=None):
+    r1=r0 if r1 is None else r1; a=A(*a); d=A(*b)-a; t=np.clip(sum((P[i]-a[i])*d[i] for i in range(3))/(d@d),0,1)
+    return np.sqrt(sum((P[i]-a[i]-t*d[i])**2 for i in range(3)))-(r0+(r1-r0)*t)
+def ell(P,c,r): 
+    k=np.sqrt(sum(((P[i]-c[i])/r[i])**2 for i in range(3))); k2=np.sqrt(sum(((P[i]-c[i])/r[i]**2)**2 for i in range(3)))+1e-6; return k*(k-1)/k2
+def kette(P,pts,rs,k=.5):
+    d=cap(P,pts[0],pts[1],rs[0],rs[1])
+    for i in range(1,len(pts)-1): d=smin(d,cap(P,pts[i],pts[i+1],rs[i],rs[i+1]),k)
+    return d
+def rumpf(P,zs,rx,ry,cy=0,falten=None,cx=0):
+    x,y,z=P; a=np.interp(z,zs,rx); b=np.interp(z,zs,ry); y=y-cy; x=x-cx
+    f=0
+    if falten is not None: f=falten(np.arctan2(y/5,x/6),z)
+    return (np.sqrt((x/a)**2+(y/b)**2)-1)*np.minimum(a,b)*.9-f
+class Rahmen:
+    """Örtliches Koordinatensystem: c Ursprung, M Spalten = örtliche Achsen in der Welt, s Maßstab."""
+    def __init__(R,c=(0,0,0),M=None,s=1.,yaw=None):
+        if yaw is not None: a=math.radians(yaw); M=np.array([[math.cos(a),-math.sin(a),0],[math.sin(a),math.cos(a),0],[0,0,1]])
+        R.c=A(*c); R.M=np.eye(3) if M is None else np.asarray(M,float); R.s=s
+    def w(R,*p): return R.c+R.M@(A(*p)*R.s)
+    def l(R,P): d=[P[i]-R.c[i] for i in range(3)]; return tuple(sum(R.M[i,j]*d[i] for i in range(3) if abs(R.M[i,j])>1e-9)/R.s for j in range(3))
+WELT=Rahmen(); JOBS=[]
+def iso(n,f,lo,hi,m,g=1.,R=WELT):
+    """Teil n aus Abstandsfunktion f im Rahmen R, Kasten lo–hi (örtlich), Farbe m."""
+    if R is WELT: JOBS.append((n,f,lo,hi,m,G0*g)); return
+    E=np.array([R.w(*[(lo,hi)[b>>i&1][i] for i in range(3)]) for b in range(8)]); JOBS.append((n,lambda P:f(R.l(P))*R.s,E.min(0),E.max(0),m,G0*g*min(1,R.s)))
+def rechne(j):
+    n,f,lo,hi,m,g=j; ax=[np.arange(lo[i],hi[i]+g,g,dtype=np.float32) for i in range(3)]; P=np.meshgrid(*ax,indexing='ij',sparse=True); v=np.array(np.broadcast_to(f(P),[len(a) for a in ax]),np.float32)
+    for i in range(3): v[tuple(slice(None) if k!=i else [0,-1] for k in range(3))]=np.maximum(v[tuple(slice(None) if k!=i else [0,-1] for k in range(3))],.01)   # am Kastenrand schließen
+    if v.min()>=0: print('LEER',n); return n,None,None,m
+    V,F,_,_=marching_cubes(v,0); return n,V*g+np.array(lo),F,m
+def obj(n,me,m): o=bpy.data.objects.new(n,me); me.materials.append(mat(m)); S.collection.objects.link(o); o['teil']=n; return o
+def rohr(pts,r,m,n='rohr'):
+    c=bpy.data.curves.new(n,'CURVE'); c.dimensions='3D'; c.bevel_depth=1; c.bevel_resolution=6; c.use_fill_caps=True; s=c.splines.new('POLY'); s.points.add(len(pts)-1); r=np.broadcast_to(r,len(pts))
+    for p,q,w in zip(s.points,pts,r): p.co=(*q,1); p.radius=float(w)
+    s.use_smooth=True; return obj(n,c,m)
+def kugel(c,r,m,n='kugel'):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=48,ring_count=24,radius=r,location=c); o=bpy.context.object; o.data.materials.append(mat(m)); bpy.ops.object.shade_smooth(); o['teil']=n; return o
+def kurve(pts,n=40): # glatte Kurve durch Punkte (Catmull-Rom)
+    p=np.array([pts[0],*pts,pts[-1]],float); o=[]
+    for i in range(1,len(p)-2):
+        for t in np.linspace(0,1,n//(len(pts)-1)+2)[:-1]: a,b,c,d=p[i-1:i+3]; o.append(.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t**3))
+    return o+[p[-1]]
+def vieleck(polys,px=24): # Abstand zu einem oder mehreren Vielecken in der Ebene (a,b); negativ = innen
+    Q=np.concatenate([np.array(p,float) for p in polys]); lo=Q.min(0)-2; hi=Q.max(0)+2; sz=np.ceil((hi-lo)*px).astype(int); im=np.zeros((sz[1],sz[0]),np.uint8)
+    for p in polys: cv2.fillPoly(im,[np.round((np.array(p,float)-lo)*px).astype(np.int32)],255)
+    d=(cv2.distanceTransform(255-im,cv2.DIST_L2,5)-cv2.distanceTransform(im,cv2.DIST_L2,5))/px
+    return lambda a,b:(lambda a,b:map_coordinates(d,[((b-lo[1])*px).ravel(),((a-lo[0])*px).ravel()],order=1,mode='nearest').reshape(a.shape))(*np.broadcast_arrays(a,b))
+def platte(n,poly,y,dick,m,R=WELT,wolb=0.,rund=.12,g=.5): # flaches Teil in der x/z-Ebene des Rahmens
+    f=vieleck([poly]); Q=np.array(poly,float); lo=(Q[:,0].min()-.6,y-dick-1-abs(wolb)*max(abs(Q[:,0]))**2,Q[:,1].min()-.6); hi=(Q[:,0].max()+.6,y+dick+1+abs(wolb)*max(abs(Q[:,0]))**2,Q[:,1].max()+.6)
+    iso(n,lambda P:smax(f(P[0],P[2]),np.abs(P[1]-y-wolb*P[0]**2)-dick,rund),lo,hi,m,g,R)
+# ---------- Mensch: Kopf, Faust ----------
+class Kopf:
+    """Kopf mit Mitte hc, Blickrichtung yaw (0 = zum Betrachter, 90 = nach rechts). Maße f vorn, s seitlich, h hoch."""
+    def __init__(K,hc,yaw=52,s=1.,hals=None):
+        a=math.radians(yaw); K.R=Rahmen(hc,np.array([[math.sin(a),math.cos(a),0],[-math.cos(a),math.sin(a),0],[0,0,1]]),s); K.hals=hals
+    def gesicht(K,Q):
+        d=ell(Q,(0,0,.5),(3.7,3.45,3.9)); d=smin(d,ell(Q,(.75,0,-1.9),(2.75,2.5,2.35)),1.0); d=smin(d,ell(Q,(3.0,0,-3.35),(.75,1.0,.75)),.9)
+        for k in(-1,1): d=smin(d,ell(Q,(2.35,1.65*k,-1.05),(1.0,1.05,.95)),.9); d=smax(d,-ell(Q,(4.5,1.42*k,.32),(.85,.95,.62)),.55)
+        d=smin(d,kette(Q,[(3.4,0,.6),(4.35,0,-.75)],[.42,.68],.3),.42)
+        for k in(-1,1): d=smin(d,ell(Q,(3.85,.42*k,-.85),(.42,.38,.33)),.2)
+        return smin(d,ell(Q,(3.0,0,-2.15),(.55,1.2,.6)),.7)
+    def auf(K,s_,h_,r=0.):
+        f=np.linspace(1,5.2,420); d=K.gesicht((f,0*f+s_,0*f+h_)); return K.R.w(f[np.where(d>0)[0][0]]+r,s_,h_)
+    def fleck(K,n,s_,h_,a,b,m,t,oben=9.):
+        iso(n,lambda Q:smax(smax(smax(K.gesicht(Q)-t,(np.sqrt(((Q[1]-s_)/a)**2+((Q[2]-h_)/b)**2)-1)*min(a,b),.02),1-Q[0],.05),Q[2]-oben,.02),(1,s_-a-.4,h_-b-.4),(5.3,s_+a+.4,h_+b+.4),m,.35,K.R)
+    def baue(K,ohren=False,haar=False):
+        R=K.R; hl=None if K.hals is None else R.l(A(*K.hals))
+        def f(Q):
+            d=K.gesicht(Q); d=d if hl is None else smin(d,cap(Q,(-.3,0,-2.5),hl,2.0,2.3),.6)
+            if ohren:
+                for k in(-1,1): d=smin(d,smax(ell(Q,(-.3,3.55*k,-.2),(.95,.55,1.25)),-ell(Q,(-.1,4.1*k,-.15),(.5,.4,.75)),.1),.25)
+            return d
+        iso('gesicht',f,(-4.3,-4.6,-4.8 if hl is None else hl[2]-.5),(5.6,4.6,4.9),'haut',.6,R)
+        iso('lippen',lambda Q:(lambda m:smax(smax(K.gesicht(Q)-.05,np.sqrt((Q[1]/1.12)**2+((Q[2]-m)/(.19-.08*np.minimum(np.abs(Q[1]),1)))**2)*.25-.25,.03),1-Q[0],.1))(-2.35+.16*Q[1]**2-.10*Q[1]),(1,-1.6,-3),(5,1.6,-1.6),'lippe',.35,R)
+        for k in(-1,1): # ruhige, schmale Augen: kleines Weiß, Oberlid schneidet die Iris an
+            s=1.38*k+.05; K.fleck('weiss%d'%k,s,.16,.60,.36,'weiss',.05,.40); K.fleck('iris%d'%k,s+.15,.15,.31,.35,'iris',.09,.38)
+            rohr([K.auf(s-.62,.24,.03),K.auf(s-.2,.47,.05),K.auf(s+.3,.47,.05),K.auf(s+.66,.24,.03)],[.07,.13,.13,.07],'braue','lid')
+            rohr([K.auf(.62*k,1.16,.05),K.auf(1.4*k,1.42,.05),K.auf(2.3*k,1.26,0)],[.22,.25,.15],'braue','braue')
+        if haar: # kurzes Haar mit Scheitel und Strähnen
+            def h(Q):
+                w=np.arctan2(Q[1],Q[0]-.2); d=ell(Q,(-.45,0,.95),(4.25,4.1,4.35))-.16*np.cos(9*w+.5*Q[2])
+                stirn=2.05+.34*np.cos(3.1*Q[1]+.9)-Q[2]; seite=smax(Q[0]-.9,-1.5-Q[2],.3); hinten=smax(Q[0]+.9,-3.1-Q[2],.3); d=smax(d,smin(smin(stirn,seite,.3),hinten,.3),.2)
+                for a,b,c_ in((1.9,-1.9,2.6),(2.9,-.5,2.5),(2.9,1.1,2.6)): d=smin(d,kette(Q,[(a-1.4,b+.5,4.3),(a+.5,b,3.5),(a+.75,b-.9,c_-.35)],[1.25,.85,.12],.4),.35)   # Strähnen in die Stirn
+                return d
+            iso('haar',h,(-5.2,-4.9,-3.4),(4.9,4.9,6.0),'haar',.6,R)
+def faust(n,h,griff,arm,m='haut',s=1.):
+    """Faust um einen Stab: h Griffmitte, griff = Richtung des Stabs (Daumenseite), arm = vom Handgelenk zur Hand. Rückgabe: Handgelenk."""
+    g=nrm(griff); a=A(*arm); a=nrm(a-g*(a@g)); q=np.cross(g,a); R=Rahmen(h,np.stack([a,q,g],1),s)
+    def f(P):
+        d=smin(cap(P,(-3.0,.2,0),(-1.5,.2,0),1.05,1.15),ell(P,(-1.1,.3,0),(1.35,1.0,1.75)),.6)
+        for i in range(4): z=1.05-i*.84; r=.50-.03*i; d=smin(d,kette(P,[(-.3,1.15,z),(1.0,.75,z),(1.12,-.45,z),(.25,-1.12,z-.03),(-.55,-1.0,z-.05)],[r]*5,.15),.14)
+        return smin(d,kette(P,[(-1.7,-.4,.8),(-.8,-1.15,1.35),(.5,-1.15,1.45)],[.62,.55,.45],.3),.25)
+    iso(n,f,(-4.2,-2.3,-2.9),(2.2,2.3,2.6),m,.6,R); return R.w(-2.4,.2,0)
+# ---------- Ausgabe ----------
+def ausgabe(x0,x1,z0,z1,dreh=0.,neig=7.):
+    """Bildausschnitt x0–x1, z0–z1 (in der gedrehten Ansicht); dreh = Kamera um so viel Grad nach rechts gewandert (man sieht mehr von vorn)."""
+    with ThreadPoolExecutor(4) as ex:
+        for n,V,F,m in ex.map(rechne,JOBS):
+            if V is None: continue
+            me=bpy.data.meshes.new(n); me.from_pydata(V.tolist(),[],F.tolist()); me.polygons.foreach_set('use_smooth',[True]*len(F)); obj(n,me,m)
+    a=math.radians(dreh); e=math.radians(neig); dr=np.array([[math.cos(a),-math.sin(a),0],[math.sin(a),math.cos(a),0],[0,0,1]])
+    l=bpy.data.lights.new('s','SUN'); l.energy=math.pi; l.angle=.01; so=bpy.data.objects.new('s',l); S.collection.objects.link(so); so.rotation_euler=Vector(dr@A(.62,.62,-.72)).to_track_quat('-Z','Y').to_euler()
+    HZ=z1-z0; BRT=x1-x0; cam=bpy.data.objects.new('c',bpy.data.cameras.new('c')); S.collection.objects.link(cam); S.camera=cam; cam.data.type='ORTHO'; cam.data.ortho_scale=max(HZ,BRT); cam.data.clip_end=400
+    zi=Vector(dr@A((x0+x1)/2,0,(z0+z1)/2)); cam.location=zi+Vector(dr@A(0,-math.cos(e),math.sin(e)))*100; cam.rotation_euler=(zi-cam.location).to_track_quat('-Z','Y').to_euler()
+    SS=2; S.render.resolution_x=int(RH*BRT/HZ)*SS; S.render.resolution_y=RH*SS; S.render.film_transparent=True; S.cycles.use_denoising=False; S.cycles.max_bounces=0; S.render.image_settings.color_mode='RGBA'; S.render.image_settings.color_depth='16'; S.view_settings.view_transform='Raw'; S.cycles.pixel_filter_type='BOX'; S.cycles.filter_width=.01
+    O=[o for o in bpy.data.objects if o.type in('MESH','CURVE')]; G={}
+    for o in O: k=(o['teil'],o.data.materials[0].name); o.pass_index=G.setdefault(k,len(G)+1); o.visible_shadow=not(o['teil'] in OHNE or k[1] in FLACH)
+    MAT={i:k[1] for k,i in G.items()}; assert len(G)<1000
+    def gang(name,bau,spp):
+        m=bpy.data.materials.new(name); m.use_nodes=True; N,L=m.node_tree.nodes,m.node_tree.links; N.clear(); ou=N.new('ShaderNodeOutputMaterial'); L.new(bau(N,L),ou.inputs[0]); bpy.context.view_layer.material_override=m; S.cycles.samples=spp; f=OUT[:-4]+name; S.render.filepath=f; bpy.ops.render.render(write_still=True); b=cv2.imread(f,-1).astype(np.float32)/65535; os.remove(f); return b
+    def b_licht(N,L): d=N.new('ShaderNodeBsdfDiffuse'); d.inputs[0].default_value=(.9,.9,.9,1); return d.outputs[0]
+    def b_teil(N,L): e=N.new('ShaderNodeEmission'); oi=N.new('ShaderNodeObjectInfo'); mu=N.new('ShaderNodeMath'); mu.operation='DIVIDE'; mu.inputs[1].default_value=1000; L.new(oi.outputs['Object Index'],mu.inputs[0]); L.new(mu.outputs[0],e.inputs[0]); return e.outputs[0]
+    li=gang('_l.png',b_licht,SPP)[...,1]/.9; t=gang('_t.png',b_teil,1); al=(t[...,3]>.5).astype(np.float32); I=np.rint(t[...,1]*1000).astype(np.int32)*(al>0)
+    u=RH*SS/HZ/23.9; K=lambda r:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*max(1,int(round(r*u)))+1,)*2); g=lambda a,s:cv2.GaussianBlur(a.astype(np.float32),(0,0),s*u); rgb=lambda h:np.array([int(h[i:i+2],16)/255 for i in(5,3,1)],np.float32)
+    c=np.zeros((*al.shape,3),np.float32); klein=np.zeros(al.shape,np.uint8)
+    for k in np.unique(I[al>0]): # Farbflächen: Licht, Grundton, Schatten; Schattenkante je Teil geglättet
+        n=MAT[int(k)]; ys,xs=np.where(I==k); r=int(20*u); sl=np.s_[max(0,ys.min()-r):ys.max()+r,max(0,xs.min()-r):xs.max()+r]; m=(I[sl]==k).astype(np.float32); f=rgb(FARBE[n])
+        if n in FLACH: c[sl][m>0]=f; klein[sl][m>0]=1; continue
+        q={'haut':4.5,'blau':6.5,'leder':4.5,'fell':6,'loewe':6,'kroete':7,'daune':5}.get(n,3.2); lg=g(li[sl]*m,q)/np.maximum(g(m,q),1e-3); s_=np.clip((.30-lg)/.05+.5,0,1)[...,None]; h_=np.clip((lg-.90)/.03+.5,0,1)[...,None]
+        sch=f*(np.array([.72,.68,.66],np.float32) if n in KALT and n!='haut' else np.array([.66,.66,.76],np.float32) if n in('haut','bauch') else np.array([.66,.50,.47],np.float32)); hel=f+(1-f)*(.5 if n in('gold','stahl') else .24); x=(f*(1-h_)+hel*h_)*(1-s_)+sch*s_; c[sl]=np.where(m[...,None]>0,x,c[sl])
+    k3=np.ones((3,3),np.uint8); If=I.astype(np.float32); grenze=(cv2.dilate(If,k3)-cv2.erode(If,k3)>.5)&(cv2.dilate(klein,np.ones((5,5),np.uint8))==0)&(cv2.erode(al,k3)>0)
+    n_,lb,st,_=cv2.connectedComponentsWithStats(grenze.astype(np.uint8),connectivity=8); ok=st[:,cv2.CC_STAT_AREA]>60*u; ok[0]=False
+    innen=np.clip(g(cv2.dilate(ok[lb].astype(np.float32),K(1.1)),.5),0,1); aus=np.maximum(g(cv2.dilate(al,K(float(os.environ.get('AUSSEN','4.2')))),.5),al); T=np.array([12,16,24],np.float32)/255
+    def spar(n,c,a): h,w=al.shape; b=np.dstack([c*a[...,None],a]); b=cv2.resize(b,(w//SS,h//SS),interpolation=cv2.INTER_AREA); b[...,:3]/=np.maximum(b[...,3:],1e-3); cv2.imwrite(n,(b.clip(0,1)*255).astype(np.uint8))
+    spar(OUT,c,al); ci=c*(1-innen[...,None])+T*innen[...,None]; ci=ci*al[...,None]+T*(1-al[...,None]); spar(OUT[:-4]+'_linie.png',ci,aus)
