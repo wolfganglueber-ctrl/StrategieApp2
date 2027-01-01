@@ -206,6 +206,7 @@ Startwerte und Kampfformel (Commit e094f32, 16.10.) stammen aus dem Vorbild *The
   7. Wenn Wolfgang selbst testet: „keine Screenshots nötig“.
 
 # Offene Aufgaben
+- **Entwurf „ohne Umrandung“ (wartet auf Wolfgangs Ja, NICHT im Spiel):** alte gezeichnete Figuren, schwarze Umrisse durch weiche Schatten, Falten und Struktur ersetzt. `archive/ohne-umrandung/`: `patch.py` (`python3 patch.py js/art.js ZIEL.js` erzeugt eine geänderte Kopie, Schalter `setSoft(true)`), `vergleich.js`, `vergleich.webp`. Für den Einbau fehlen: Figuren mit eigenen Umrissen (Troll, Schwarzer Ritter u. a.), alle Völker und Stufen prüfen, Tempo am Handy messen (viele Schatten, Figuren evtl. zwischenspeichern).
 - **Klänge einzeln überarbeiten (seit 1.51):** Klang für Klang mit Wolfgang, je Klang mehrere Fassungen als Hörprobe im Chat, erst nach seinem Ja einbauen. Alte Klänge nicht löschen. Fertig: Stadtausbau, Zug beenden. Offen: Schwertkampf, Rundenbeginn, Gebäude bauen, Pfeil/Katapult, übrige.
 - **Rückmeldung abwarten (1.49):** Ist Stufe 6 jetzt bei schneller früher Eroberung schwer genug? Falls nicht: mehr Startrohstoffe/höherer Bonus oder früher Türme.
 - **Rückmeldung abwarten (1.46):** Sind KI-Stufen 4–6 ohne Höchstzahlen (mehr Trolle, Basilisken, Zauberer) noch fair? Bei Bedarf Simulation nach Rückfrage.
