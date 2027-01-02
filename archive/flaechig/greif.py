@@ -56,6 +56,7 @@ schwinge('nah',-5.0,-2.6); schwinge('fern',5.5,4.2)
 dk=lambda P,a:smax(np.abs(P[0]-.6)-6.4-a,14.6-a-P[2],.6)
 iso('decke',lambda P:smax(np.abs(leib(P)-.35)-.35,dk(P,0),.15),(-8,-7.5,13),(9,7.5,29),'blau'); iso('borte',lambda P:smax(np.abs(leib(P)-.25)-.28,dk(P,1.05),.15),(-9,-7.5,12),(10,7.5,29),'gold')
 iso('sattel',lambda P:smin(ell(P,(1.2,0,27.0),(5.0,4.0,1.9)),kette(P,[(-3.4,-2.2,27.8),(-4.2,0,30.0),(-3.4,2.2,27.8)],[1.0,1.2,1.0],.6),.9),(-7,-5.5,24),(7.5,5.5,32.5),'leder')
+sx=schmal(1.0,{'zuegel','lanze','spitze','wimpel','teller'}|{'streif%d'%i for i in range(4)})
 R,K=reiter((1.0,-.6,29.4))
 bein('n',(1.4,-3.8,28),(5.8,-7.4,21.8),(4.2,-7.6,14.4)); rohr([(2.8,-7.7,12.2),(6.4,-8.3,12.3)],.34,'stahl','buegel')
 # Lanze unter dem Arm
@@ -67,5 +68,5 @@ iso('teller',lambda P:smax(rad(P)-np.interp(P[0],[25.0,28.2],[2.9,1.15]),np.abs(
 iso('spitze',lambda P:smax(rad(P)-np.interp(P[0],[45.5,46.8,51.5],[1.0,1.3,.02]),np.maximum(45.5-P[0],P[0]-51.4),.05),(45,-2,-2),(52,2,2),'stahl',.5,LR)
 platte('wimpel',[(43.8,-.9),(35.0,-.9),(33.0,-3.0),(28.6,-4.0),(31.8,-5.2),(29.2,-8.0),(36.0,-7.2),(43.8,-4.6)],.25,.22,'blau',LR)
 arm('L',R,(4.7,0,9.6),(8.0,-4.4,33.0),(10.6,-5.6,30.6),(.5,-.2,1))
-rohr(kurve([(21.0,-3.2,36.0),(16.5,-5.2,31.5),(10.6,-5.6,30.6)],24),.30,'dunkel','zuegel'); OHNE|={'zuegel','lanze','spitze','wimpel'}|{'streif%d'%i for i in range(4)}
+rohr(kurve([(21.0,-3.2,36.0),(16.5,-5.2,31.5),(sx(10.6),-5.6,30.6)],24),.30,'dunkel','zuegel'); OHNE|={'zuegel','lanze','spitze','wimpel'}|{'streif%d'%i for i in range(4)}
 ausgabe(-33,41,-2.5,79,12)

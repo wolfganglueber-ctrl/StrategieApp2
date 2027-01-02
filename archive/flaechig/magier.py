@@ -1,5 +1,6 @@
 # Zauberer (Königreich, Stufe 0): Robe, Spitzhut, langer Bart, Kristallstab. Aufruf siehe stil.py.
 from mensch import *
+schmal()
 R=Rahmen((0,0,14),yaw=8)
 def robe(P): return smax(smax(rumpf(P,[-14,-8,1,3,7.5,10,11.6,12.6],[9.4,7.9,5.4,5.1,5.5,5.3,4.2,2.6],[8.0,6.8,4.3,4.0,4.3,3.9,3.1,2.4],0,lambda t,z:np.clip((1-z)/13,0,1)*.42*np.cos(8*t+.7)),-13.4-P[2],.3),P[2]-12.2,.5)
 iso('robe',robe,(-11,-9.5,-14),(11,9.5,13),'blau',R=R); iso('robensaum',lambda P:smax(robe(P)-.22,np.abs(P[2]+12.7)-.75,.15),(-11.5,-9.8,-14),(11.5,9.8,-11.5),'gold',.9,R)

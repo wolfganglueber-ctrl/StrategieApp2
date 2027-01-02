@@ -1,5 +1,6 @@
 # Wächter (Königreich, Stufe 0): hoher Schild mit Kreuz, Speer, Spitzhelm. Aufruf siehe stil.py.
 from mensch import *
+schmal()
 R,K=reiter((0,0,14),10,1.,40,haar=False,farbe='kette',loewe=False,saum=False); waffenrock(R); umhang(R); beine(hosenfarbe='dunkel'); helm(K)
 SP=speer((12.2,-7.6,.6),(12.2,-7.6,47.5),.85,9.6,2.3); H=(12.2,-7.6,21.5); arm('L',R,(4.7,0,9.6),(9.0,-2.6,17.6),H,(0,0,1),m='kette')
 for i in(-1,0,1): rohr([SP.w(.95*math.cos(t),.95*math.sin(t),-2.6+i*.55) for t in np.linspace(0,2*math.pi,25)],.16,'dunkel','wickel')

@@ -51,7 +51,11 @@ class Rahmen:
         R.c=A(*c); R.M=np.eye(3) if M is None else np.asarray(M,float); R.s=s
     def w(R,*p): return R.c+R.M@(A(*p)*R.s)
     def l(R,P): d=[P[i]-R.c[i] for i in range(3)]; return tuple(sum(R.M[i,j]*d[i] for i in range(3) if abs(R.M[i,j])>1e-9)/R.s for j in range(3))
-WELT=Rahmen(); JOBS=[]
+WELT=Rahmen(); JOBS=[]; ENG=None; SCHMAL=float(os.environ.get('SCHMAL','.84'))
+def schmal(c=0.,ausser=(),f=SCHMAL):
+    """Alles, was danach kommt, in der Breite (x) um c auf das f-Fache stauchen: schlanke Männchen wie in der alten Zeichnung (Wunsch von Wolfgang).
+    ausser = Teile, die bleiben. Rückgabe: Umrechnung für einzelne x-Werte."""
+    global ENG; ENG=(c,f,len(JOBS),{o.name for o in S.objects},set(ausser)); return lambda x:c+(x-c)*f
 def iso(n,f,lo,hi,m,g=1.,R=WELT):
     """Teil n aus Abstandsfunktion f im Rahmen R, Kasten lo–hi (örtlich), Farbe m."""
     if R is WELT: JOBS.append((n,f,lo,hi,m,G0*g)); return
@@ -136,9 +140,14 @@ def faust(n,h,griff,arm,m='haut',s=1.):
 # ---------- Ausgabe ----------
 def ausgabe(x0,x1,z0,z1,dreh=0.,neig=7.):
     """Bildausschnitt x0–x1, z0–z1 (in der gedrehten Ansicht); dreh = Kamera um so viel Grad nach rechts gewandert (man sieht mehr von vorn)."""
+    if ENG:
+        for o in S.objects:
+            if o.name not in ENG[3] and o.get('teil',o.name) not in ENG[4]: o.location.x=ENG[0]+(o.location.x-ENG[0])*ENG[1]; o.scale.x*=ENG[1]
+        GLUT[:]=[((ENG[0]+(p[0]-ENG[0])*ENG[1],*p[1:]),r,f) for p,r,f in GLUT]
     with ThreadPoolExecutor(4) as ex:
-        for n,V,F,m in ex.map(rechne,JOBS):
+        for i,(n,V,F,m) in enumerate(ex.map(rechne,JOBS)):
             if V is None: continue
+            if ENG and i>=ENG[2] and n not in ENG[4]: V[:,0]=ENG[0]+(V[:,0]-ENG[0])*ENG[1]
             me=bpy.data.meshes.new(n); me.from_pydata(V.tolist(),[],F.tolist()); me.polygons.foreach_set('use_smooth',[True]*len(F)); obj(n,me,m)
     a=math.radians(dreh); e=math.radians(neig); dr=np.array([[math.cos(a),-math.sin(a),0],[math.sin(a),math.cos(a),0],[0,0,1]])
     l=bpy.data.lights.new('s','SUN'); l.energy=math.pi; l.angle=.01; so=bpy.data.objects.new('s',l); S.collection.objects.link(so); so.rotation_euler=Vector(dr@A(.62,.62,-.72)).to_track_quat('-Z','Y').to_euler()
@@ -182,9 +191,12 @@ def ausgabe(x0,x1,z0,z1,dreh=0.,neig=7.):
     n_,lb,st,_=cv2.connectedComponentsWithStats(grenze.astype(np.uint8),connectivity=8); ok=st[:,cv2.CC_STAT_AREA]>60*u; ok[0]=False
     innen=np.clip(g(cv2.dilate(ok[lb].astype(np.float32),K(3.6 if STIL=='glanz' else 1.1)),.5),0,1)*(.88 if STIL=='glanz' else 1); aus=np.maximum(g(cv2.dilate(al,K(float(os.environ.get('AUSSEN','11' if STIL=='glanz' else '4.2')))),.5),al); T=np.array([10,14,20],np.float32)/255
     def spar(n,c,a): h,w=al.shape; b=np.dstack([c*a[...,None],a]); b=cv2.resize(b,(w//SS,h//SS),interpolation=cv2.INTER_AREA); b[...,:3]/=np.maximum(b[...,3:],1e-3); cv2.imwrite(n,(b.clip(0,1)*255).astype(np.uint8))
-    spar(OUT,c,al); ci=c*(1-innen[...,None])+T*innen[...,None]; ci=ci*al[...,None]+T*(1-al[...,None])
-    vorn=np.isin(I,[i for i,n in MAT.items() if n=='kristall'])
-    for p,ra,fa in GLUT:
-        q=dr.T@A(*p); cx=(q[0]-x0)/BRT*al.shape[1]; cy=(.5-((q[2]-(z0+z1)/2)*math.cos(e)+q[1]*math.sin(e))/HZ)*al.shape[0]; yy,xx=np.mgrid[:al.shape[0],:al.shape[1]]; d=np.sqrt((xx-cx)**2+(yy-cy)**2)/(ra*u*23.9); w=np.where(vorn,0,np.clip((1-d)*1.25,0,1)**1.1)[...,None].astype(np.float32); fa_=rgb(fa)*(1-np.clip(1.25-d*2,0,1)[...,None])+np.clip(1.25-d*2,0,1)[...,None]
-        na=w[...,0]+aus*(1-w[...,0]); ci=(fa_*w+ci*aus[...,None]*(1-w))/np.maximum(na,1e-3)[...,None]; aus=na
-    spar(OUT[:-4]+'_linie.png',ci,aus)
+    rand=aus   # drei Fassungen: _linie (alle Linien), _aussen (nur Außenkontur), _ohne (keine Linien); bild.png ist ohne Linien und ohne Leuchten
+    for art,ci,aus in(('linie',c*(1-innen[...,None])+T*innen[...,None],rand),('aussen',c,rand),('ohne',c,al)):
+        if art!='ohne': ci=ci*al[...,None]+T*(1-al[...,None])
+        vorn=np.isin(I,[i for i,n in MAT.items() if n=='kristall'])
+        for p,ra,fa in GLUT:
+            q=dr.T@A(*p); cx=(q[0]-x0)/BRT*al.shape[1]; cy=(.5-((q[2]-(z0+z1)/2)*math.cos(e)+q[1]*math.sin(e))/HZ)*al.shape[0]; yy,xx=np.mgrid[:al.shape[0],:al.shape[1]]; d=np.sqrt((xx-cx)**2+(yy-cy)**2)/(ra*u*23.9); w=np.where(vorn,0,np.clip((1-d)*1.25,0,1)**1.1)[...,None].astype(np.float32); fa_=rgb(fa)*(1-np.clip(1.25-d*2,0,1)[...,None])+np.clip(1.25-d*2,0,1)[...,None]
+            na=w[...,0]+aus*(1-w[...,0]); ci=(fa_*w+ci*aus[...,None]*(1-w))/np.maximum(na,1e-3)[...,None]; aus=na
+        spar(OUT[:-4]+'_'+art+'.png',ci,aus)
+    spar(OUT,c,al)

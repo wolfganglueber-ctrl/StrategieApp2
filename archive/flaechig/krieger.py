@@ -2,6 +2,7 @@
 from stil import *
 VERLAUF['haar']=('#9a6a3c','#6b4522','#38210e')
 from mensch import *
+schmal()
 R,K=reiter((0,0,14),8,1.,40,farbe='kette',loewe=False,saum=False); waffenrock(R); umhang(R); beine(hosenfarbe='dunkel')
 a,b=A(-1.6,-8.3,12.6),A(13.0,-8.3,47.0); z=nrm(b-a); AX=Rahmen(b,np.stack([nrm(np.cross(A(0,1,0),z)),np.cross(z,nrm(np.cross(A(0,1,0),z))),z],1)); p=lambda t:a+z*t
 stab('stiel',a,b,.82); kugel(a,1.0,'dunkel','knauf')

@@ -1,5 +1,6 @@
 # Bogenschütze (Königreich) im flächigen Stil. Aufruf siehe stil.py.
 from stil import *
+schmal()
 # ---------- Haltung ----------
 SR,ER,WR=A(-4.6,-.6,22.9),A(-10.9,-3.4,28.3),A(-2.6,-5.9,27.6)   # Zugarm (Bild links)
 SL,EL,WL=A(4.6,.2,24.0),A(10.4,-2.2,24.9),A(14.6,-4.4,26.0)     # Bogenarm
