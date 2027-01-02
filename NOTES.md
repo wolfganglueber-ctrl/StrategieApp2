@@ -218,6 +218,7 @@ Startwerte und Kampfformel (Commit e094f32, 16.10.) stammen aus dem Vorbild *The
   - Köpfe auf seinen Wunsch kleiner, damit sie anatomisch passen: `KOPF` in `stil.py` (80 %, Kinn bleibt gleich hoch).
   - Linien: „Umrandung der einzelnen Blöcke entfernen“, also nur noch Außenkontur (`<figur>_aussen.webp`). Jeder Lauf erzeugt auch `_linie.png` (alle Linien) und `_ohne.png` (keine). Vergleich der drei: `vergleich-linien.webp`.
   - Fußvolk auf seinen Wunsch: Beine länger, Oberkörper und Arme kleiner (`stehend()` in `stil.py`, für Schütze, Krieger, Wächter, Zauberer; gilt für alle weiteren stehenden Figuren).
+  - Schwarze Außenlinie auf seinen Wunsch nur halb so dick (`AUSSEN` in `stil.py`, jetzt 5.5 statt 11).
   - Letzter Stand gezeigt, wartet auf Ja zum Einbau: `archive/flaechig/vergleich-aktuell.webp`.
   - Beschlossen: eingebaut wird erst, wenn das Königreich vollständig ist.
   - Für den Einbau fehlen: alle Spielerfarben, Entwicklungsstufen, übrige Figuren, Bildgröße/Tempo; alte Zeichnungen behalten. Maßstab und Bodenhöhe je Figur stehen in `vergleich.cjs` (Tabelle `F`).

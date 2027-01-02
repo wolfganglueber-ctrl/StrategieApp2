@@ -205,7 +205,7 @@ def ausgabe(x0,x1,z0,z1,dreh=0.,neig=7.):
             sch=f*(np.array([.72,.68,.66],np.float32) if n in KALT and n!='haut' else np.array([.66,.66,.76],np.float32) if n in('haut','bauch') else np.array([.66,.50,.47],np.float32)); hel=f+(1-f)*(.5 if n in('gold','stahl') else .24); x=(f*(1-h_)+hel*h_)*(1-s_)+sch*s_; c[sl]=np.where(m[...,None]>0,x,c[sl])
     k3=np.ones((3,3),np.uint8); If=I.astype(np.float32); grenze=(cv2.dilate(If,k3)-cv2.erode(If,k3)>.5)&(cv2.dilate(klein,np.ones((5,5),np.uint8))==0)&(cv2.erode(al,k3)>0)
     n_,lb,st,_=cv2.connectedComponentsWithStats(grenze.astype(np.uint8),connectivity=8); ok=st[:,cv2.CC_STAT_AREA]>60*u; ok[0]=False
-    innen=np.clip(g(cv2.dilate(ok[lb].astype(np.float32),K(3.6 if STIL=='glanz' else 1.1)),.5),0,1)*(.88 if STIL=='glanz' else 1); aus=np.maximum(g(cv2.dilate(al,K(float(os.environ.get('AUSSEN','11' if STIL=='glanz' else '4.2')))),.5),al); T=np.array([10,14,20],np.float32)/255
+    innen=np.clip(g(cv2.dilate(ok[lb].astype(np.float32),K(3.6 if STIL=='glanz' else 1.1)),.5),0,1)*(.88 if STIL=='glanz' else 1); aus=np.maximum(g(cv2.dilate(al,K(float(os.environ.get('AUSSEN','5.5' if STIL=='glanz' else '4.2')))),.5),al); T=np.array([10,14,20],np.float32)/255
     def spar(n,c,a): h,w=al.shape; b=np.dstack([c*a[...,None],a]); b=cv2.resize(b,(w//SS,h//SS),interpolation=cv2.INTER_AREA); b[...,:3]/=np.maximum(b[...,3:],1e-3); cv2.imwrite(n,(b.clip(0,1)*255).astype(np.uint8))
     rand=aus   # drei Fassungen: _linie (alle Linien), _aussen (nur Außenkontur), _ohne (keine Linien); bild.png ist ohne Linien und ohne Leuchten
     for art,ci,aus in(('linie',c*(1-innen[...,None])+T*innen[...,None],rand),('aussen',c,rand),('ohne',c,al)):
