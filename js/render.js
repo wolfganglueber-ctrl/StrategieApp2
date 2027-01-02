@@ -4,7 +4,7 @@ import { hexCenter, pixelToIndex, boardSize, SQRT3, getGeo } from './hex.js';
 import { PLAYER_COLORS, NEUTRAL_COLOR, UNITS, PERKS, BOOST_MAX, skillsFor, BUILDINGS } from './data.js';
 import { computeTerritory, statsOf, inAura } from './game.js';
 import {
-  hash, hexPath, mix, TILE, drawGrapes, drawPit, drawTileTop, drawTileSide, drawForest, drawHill, drawMountain, drawShore, drawCity, drawFigure, drawWallLink, FIG_BOX, drawCastle, drawCourt, CASTLE_BOX,
+  hash, hexPath, mix, TILE, drawGrapes, drawPit, drawTileTop, drawTileSide, drawForest, drawHill, drawMountain, drawShore, drawCity, drawFigure, figReady, drawWallLink, FIG_BOX, drawCastle, drawCourt, CASTLE_BOX,
 } from './art.js';
 import { drawUrdrache, bossReady, drawLair, BOSS_BOX } from './bossart.js';
 
@@ -1161,8 +1161,9 @@ export class Renderer {
       this.spriteScale = k0;
     }
     const k = k0 * (BIG[type] || 1);
+    const pic = type !== 'boss' && figReady(type, ups, faction); // Figurenbild geladen?
     const rendered = type === 'boss' && bossReady(level || 1); // Bild bringt Licht und Schatten schon mit
-    const key = type + owner + (exhausted ? 'x' : '') + (stone ? (stone === 'ice' ? 'i' : 's') : '') + (fly ? 'f' : '') + (level || '') + (kind || '') + ups.join('') + faction + (rendered ? 'r' : '');
+    const key = type + owner + (exhausted ? 'x' : '') + (stone ? (stone === 'ice' ? 'i' : 's') : '') + (fly ? 'f' : '') + (level || '') + (kind || '') + ups.join('') + faction + (rendered || pic ? 'r' : '');
     let sp = this.sprites.get(key);
     if (sp) return sp;
     const base = PLAYER_COLORS[owner] || NEUTRAL_COLOR;

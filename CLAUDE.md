@@ -28,7 +28,7 @@ Aufbau:
 - `js/defense.js` Burgverteidigung, `js/boss.js` + `js/bossart.js` Bosskampf
 - `js/god.js` + `js/godart.js` Schutzgott (Freies Spiel)
 - `js/mapgen.js` Kartengenerator, `js/levels.js` Kampagne
-- `js/render.js` Kamera, Kachel-Puffer, Effekte; `js/art.js` Zeichnungen (Gelände, Städte, Figuren)
+- `js/render.js` Kamera, Kachel-Puffer, Effekte; `js/art.js` Zeichnungen (Gelände, Städte, Figuren), `js/figimg.js` gerenderte Königreich-Figuren
 - `js/main.js` Menüs, Bedienung, Spielablauf; `js/input.js` Touch/Maus
 - `tools/` Tests, Simulation, Einzeldatei-Build
 

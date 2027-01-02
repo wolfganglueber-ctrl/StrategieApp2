@@ -1,6 +1,7 @@
 // Zeichenfunktionen für Gelände, Städte und Spielfiguren ("Miniaturen").
 // Alle Figuren sind in Koordinaten für eine Hex-Größe von 40 entworfen und werden skaliert.
 import { SQRT3 } from './hex.js';
+import { FIG_IMG } from './figimg.js';
 
 export function hash(i) {
   let x = (i + 1) * 374761393;
@@ -3394,6 +3395,64 @@ function drawBarrierFigure(ctx, col) {
   ctx.fillRect(-0.8, top + 9, 1.6, 5);
 }
 
+// ---- Gerenderte Figuren des Königreichs (js/figimg.js), die alten Zeichnungen liegen auch in archive/art-vor-1.63.js ----
+const figPics = {};
+if (typeof Image !== 'undefined') for (const [k, v] of Object.entries(FIG_IMG)) figPics[k] = Object.assign(new Image(), { src: v[4] });
+const FIG_BLUE = '#2f6fed'; // Spielerfarbe, in der die Bilder gerendert sind
+const figTints = new Map();
+// Bildname zu Typ und Entwicklung: Stufe 0–5, ab Stufe 3 mit Zweig a oder b
+const figKey = (type, ups) => {
+  const n = Math.min(5, ups.length);
+  return `${type}_${n}${n < 3 ? '' : ups.some((u) => u.endsWith('3b')) ? 'b' : 'a'}`;
+};
+export const figReady = (type, ups, faction) => (!faction || faction === 'kingdom') && !!figPics[figKey(type, ups)]?.naturalWidth;
+// Blaue Flächen auf die Spielerfarbe umfärben, Licht und Schatten bleiben
+function figTint(key, col) {
+  const pic = figPics[key];
+  if (col.main === FIG_BLUE) return pic;
+  const id = key + col.main;
+  let cv = figTints.get(id);
+  if (cv) return cv;
+  cv = document.createElement('canvas');
+  cv.width = pic.naturalWidth;
+  cv.height = pic.naturalHeight;
+  const c = cv.getContext('2d', { willReadFrequently: true });
+  c.drawImage(pic, 0, 0);
+  const im = c.getImageData(0, 0, cv.width, cv.height), d = im.data;
+  const rgb = (h) => (h[0] === '#' ? [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) : h.match(/\d+/g).slice(0, 3).map(Number));
+  // Farbverlauf der Spielerfarbe, abgetastet nach der Helligkeit des Blaus
+  const stops = [[0, [0, 0, 0]], [58, rgb(col.dark)], [110, rgb(col.main)], [196, rgb(col.light)], [255, [255, 255, 255]]];
+  const ramp = new Uint8Array(256 * 3);
+  for (let l = 0, s = 0; l < 256; l++) {
+    while (l > stops[s + 1][0]) s++;
+    const t = (l - stops[s][0]) / (stops[s + 1][0] - stops[s][0]);
+    for (let j = 0; j < 3; j++) ramp[l * 3 + j] = stops[s][1][j] * (1 - t) + stops[s + 1][1][j] * t;
+  }
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], g = d[i + 1], b = d[i + 2];
+    if (!d[i + 3] || b <= g || b <= r || r > g + 14) continue;
+    const sat = (b - r) / b, hue = (g - r) / (b - r); // hue: 0 = reines Blau, 1 = Türkis
+    const w = Math.min(1, Math.max(0, (sat - 0.28) / 0.14)) * Math.min(1, Math.max(0, (0.72 - hue) / 0.12));
+    if (!w) continue;
+    const l = Math.round(0.299 * r + 0.587 * g + 0.114 * b) * 3;
+    d[i] = r + (ramp[l] - r) * w;
+    d[i + 1] = g + (ramp[l + 1] - g) * w;
+    d[i + 2] = b + (ramp[l + 2] - b) * w;
+  }
+  c.putImageData(im, 0, 0);
+  if (figTints.size > 60) figTints.delete(figTints.keys().next().value);
+  figTints.set(id, cv);
+  return cv;
+}
+function drawFigImage(ctx, type, col) {
+  const ups = [...FIGST.ups];
+  if (!figReady(type, ups, FIGST.faction)) return false;
+  const key = figKey(type, ups), [x, y, w, h] = FIG_IMG[key];
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(figTint(key, col), x, y, w, h);
+  return true;
+}
+
 export function drawFigure(ctx, type, col, level = 1, noPedestal = false, opts = null) {
   const prevFig = FIGST;
   FIGST = opts || { stage: 0, ups: new Set() };
@@ -3409,6 +3468,8 @@ function drawFigureInner(ctx, type, col, level, noPedestal) {
     pedestal(ctx, col, type === 'troll' || type === 'giant' || type === 'dragon' || type === 'blackknight' ? 18 : 15);
     stageMarks(ctx, type === 'troll' || type === 'giant' || type === 'dragon' ? 18 : 15);
   }
+  // Königreich: gerenderte Bilder; bis sie geladen sind (und für die Bauten), springen die Zeichnungen unten ein
+  if (drawFigImage(ctx, type, col)) { ctx.restore(); return; }
   // Völker: eigene Figuren (Königreich: die Figuren unten)
   const own = FIGST.faction && FACTION_FIGS[FIGST.faction]?.[type];
   if (own) {
@@ -9946,6 +10007,6 @@ const DK = {
 // Figuren je Volk (Königreich: die Figuren in drawFigureInner)
 const FACTION_FIGS = { vikings: VK, witches: WT, dragonkin: DK };
 
-export const FIG_BOX = { left: 38, right: 38, top: 82, bottom: 20 };
+export const FIG_BOX = { left: 44, right: 44, top: 82, bottom: 20 };
 
 export const SQRT3_ = SQRT3;
