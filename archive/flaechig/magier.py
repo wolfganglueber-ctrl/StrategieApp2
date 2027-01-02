@@ -1,6 +1,6 @@
 # Zauberer (Königreich, Stufe 0): Robe, Spitzhut, langer Bart, Kristallstab. Aufruf siehe stil.py.
 from mensch import *
-schmal()
+schmal(); stehend()
 R=Rahmen((0,0,14),yaw=8)
 def robe(P): return smax(smax(rumpf(P,[-14,-8,1,3,7.5,10,11.6,12.6],[9.4,7.9,5.4,5.1,5.5,5.3,4.2,2.6],[8.0,6.8,4.3,4.0,4.3,3.9,3.1,2.4],0,lambda t,z:np.clip((1-z)/13,0,1)*.42*np.cos(8*t+.7)),-13.4-P[2],.3),P[2]-12.2,.5)
 iso('robe',robe,(-11,-9.5,-14),(11,9.5,13),'blau',R=R); iso('robensaum',lambda P:smax(robe(P)-.22,np.abs(P[2]+12.7)-.75,.15),(-11.5,-9.8,-14),(11.5,9.8,-11.5),'gold',.9,R)
@@ -16,7 +16,7 @@ hut=lambda Q:kette(Q,[(-.3,0,2.6),(-.6,-.4,7.0),(-1.0,-1.6,11.6),(-1.2,-4.6,16.2
 iso('hut',lambda Q:smin(smax(hut(Q),2.0-Q[2],.2),smax(ell(Q,(-.3,0,2.3),(7.4,7.6,1.0)),-9+0*Q[0],.1),.9),(-8.4,-8.4,.9),(8,8.4,17),'blau',.8,KR); iso('hutband',lambda Q:smax(hut(Q)-.32,np.abs(Q[2]-4.3)-.75,.15),(-6,-6,3.2),(6,6,5.4),'gold',.7,KR)
 for i,(s_,h_,r_) in enumerate(((.9,7.6,.62),(-1.7,9.6,.5),(-.6,12.0,.45),(-2.4,6.6,.42))): iso('stern%d'%i,lambda Q,s_=s_,h_=h_,r_=r_:smax(smax(hut(Q)-.1,np.sqrt((Q[1]-s_)**2+(Q[2]-h_)**2)-r_,.03),-Q[0]-.6,.05),(-1,s_-1,h_-1),(4,s_+1,h_+1),'stern',.35,KR)
 # Stab mit Kristall
-SX=12.6; stab('stab',(SX,-7.0,.6),(SX,-7.0,39.5),.85); H=(SX,-7.0,21.0)
+SX=12.6; stab('stab',(SX,-7.0,-7.6),(SX,-7.0,39.5),.85); H=(SX,-7.0,21.0)
 for k in(-1,1): rohr(kurve([(SX,-7,38.5),(SX+2.1*k,-7,40.6),(SX+2.3*k,-7,43.4),(SX+1.1*k,-7,45.4)],20),np.linspace(.75,.25,len(kurve([(0,0,0)]*4,20))),'holz','gabel')
 iso('kristall',lambda P:(np.sqrt(P[0]**2+P[1]**2)/1.75+np.abs(P[2])/3.3-1)*1.3,(-2.2,-2.2,-3.7),(2.2,2.2,3.7),'kristall',.5,Rahmen((SX,-7,44.0)))
 # Ärmel: weite Trichter; eine Hand am Stab, die andere offen erhoben

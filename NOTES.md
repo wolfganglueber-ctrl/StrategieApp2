@@ -217,7 +217,8 @@ Startwerte und Kampfformel (Commit e094f32, 16.10.) stammen aus dem Vorbild *The
   - `krieger`, `waechter`, `reiterei` (leichter Reiter), `magier` (Zauberer): Wolfgang wollte die Männchen schmaler, so dünn wie in der alten Zeichnung. Erledigt für alle sieben Menschen (`schmal()` in `stil.py`, Breite 84 %, `SCHMAL=1` = frühere Breite).
   - Köpfe auf seinen Wunsch kleiner, damit sie anatomisch passen: `KOPF` in `stil.py` (80 %, Kinn bleibt gleich hoch).
   - Linien: „Umrandung der einzelnen Blöcke entfernen“, also nur noch Außenkontur (`<figur>_aussen.webp`). Jeder Lauf erzeugt auch `_linie.png` (alle Linien) und `_ohne.png` (keine). Vergleich der drei: `vergleich-linien.webp`.
-  - Letzter Stand gezeigt, wartet auf Ja zum Einbau: `archive/flaechig/vergleich-koepfe.webp`.
+  - Fußvolk auf seinen Wunsch: Beine länger, Oberkörper und Arme kleiner (`stehend()` in `stil.py`, für Schütze, Krieger, Wächter, Zauberer; gilt für alle weiteren stehenden Figuren).
+  - Letzter Stand gezeigt, wartet auf Ja zum Einbau: `archive/flaechig/vergleich-aktuell.webp`.
   - Beschlossen: eingebaut wird erst, wenn das Königreich vollständig ist.
   - Für den Einbau fehlen: alle Spielerfarben, Entwicklungsstufen, übrige Figuren, Bildgröße/Tempo; alte Zeichnungen behalten. Maßstab und Bodenhöhe je Figur stehen in `vergleich.cjs` (Tabelle `F`).
 - **Entwurf „schlicht 3D“ (überholt: Wolfgang fand die alte Figur charaktervoller):** Bogenschütze als zusammenhängender 3D-Körper in den Farben und im einfachen Stil der alten Figur, kaum Textur. `archive/schlicht-3d/schuetze.py` (`python schuetze.py bild.png 1600 32 .12`, ca. 30 s; Spielerfarbe über `TEAM=#rrggbb`) erzeugt Fassung A (ohne Linien) und B (`_linie`, feine Außenlinie, nie Linien innerhalb eines Körperteils). Braucht Python-Pakete bpy, scikit-image, opencv. Für den Einbau fehlen: alle Spielerfarben, Entwicklungsstufen, die übrigen Figuren im selben Stil, Bildgröße/Tempo.

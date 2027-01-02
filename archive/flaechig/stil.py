@@ -60,6 +60,16 @@ def iso(n,f,lo,hi,m,g=1.,R=WELT):
     """Teil n aus Abstandsfunktion f im Rahmen R, Kasten lo–hi (örtlich), Farbe m."""
     if R is WELT: JOBS.append((n,f,lo,hi,m,G0*g)); return
     E=np.array([R.w(*[(lo,hi)[b>>i&1][i] for i in range(3)]) for b in range(8)]); JOBS.append((n,lambda P:f(R.l(P))*R.s,E.min(0),E.max(0),m,G0*g*min(1,R.s)))
+STEH=None; BEIN=('hose','stiefel','sohle','krempe')
+def stehend(hub=4.6,s=.83,h=14.,b=.93):
+    """Fußvolk (Wunsch von Wolfgang: Beine länger, Oberkörper und Arme kleiner): Oberkörper samt Waffen um die Hüfte (Höhe h) auf s verkleinern und um hub anheben,
+    Beine (Teile aus BEIN) oberhalb der Füße passend strecken und auf b verschmälern."""
+    global STEH; STEH=(h,hub,s,b)
+def steh(n,V):
+    h,hub,s,b=STEH; V=V.copy()
+    if n.startswith(BEIN): V[:,2]=np.where(V[:,2]>2.5,2.5+(V[:,2]-2.5)*(h+hub-2.5)/(h-2.5),V[:,2]); V[:,:2]*=b; return V
+    if n in('robe','robensaum','bahn'): t=np.clip(V[:,2]/h,0,1); V[:,:2]*=(.93+(s-.93)*t)[:,None]; V[:,2]=np.where(V[:,2]<h,V[:,2]*(h+hub)/h,h+hub+(V[:,2]-h)*s); return V   # langes Gewand
+    V*=s; V[:,2]+=h+hub-h*s; return V
 def rechne(j):
     n,f,lo,hi,m,g=j; ax=[np.arange(lo[i],hi[i]+g,g,dtype=np.float32) for i in range(3)]; P=np.meshgrid(*ax,indexing='ij',sparse=True); v=np.array(np.broadcast_to(f(P),[len(a) for a in ax]),np.float32)
     for i in range(3): v[tuple(slice(None) if k!=i else [0,-1] for k in range(3))]=np.maximum(v[tuple(slice(None) if k!=i else [0,-1] for k in range(3))],.01)   # am Kastenrand schließen
@@ -141,6 +151,10 @@ def faust(n,h,griff,arm,m='haut',s=1.):
 # ---------- Ausgabe ----------
 def ausgabe(x0,x1,z0,z1,dreh=0.,neig=7.):
     """Bildausschnitt x0–x1, z0–z1 (in der gedrehten Ansicht); dreh = Kamera um so viel Grad nach rechts gewandert (man sieht mehr von vorn)."""
+    if STEH:
+        for o in S.objects:
+            if 'teil' in o: o.location=[o.location.x*STEH[2],o.location.y*STEH[2],o.location.z*STEH[2]+STEH[0]+STEH[1]-STEH[0]*STEH[2]]; o.scale*=STEH[2]
+        GLUT[:]=[((p[0]*STEH[2],p[1]*STEH[2],p[2]*STEH[2]+STEH[0]+STEH[1]-STEH[0]*STEH[2]),r*.92,f) for p,r,f in GLUT]
     if ENG:
         for o in S.objects:
             if o.name not in ENG[3] and o.get('teil',o.name) not in ENG[4]: o.location.x=ENG[0]+(o.location.x-ENG[0])*ENG[1]; o.scale.x*=ENG[1]
@@ -148,6 +162,7 @@ def ausgabe(x0,x1,z0,z1,dreh=0.,neig=7.):
     with ThreadPoolExecutor(4) as ex:
         for i,(n,V,F,m) in enumerate(ex.map(rechne,JOBS)):
             if V is None: continue
+            if STEH: V=steh(n,V)
             if ENG and i>=ENG[2] and n not in ENG[4]: V[:,0]=ENG[0]+(V[:,0]-ENG[0])*ENG[1]
             me=bpy.data.meshes.new(n); me.from_pydata(V.tolist(),[],F.tolist()); me.polygons.foreach_set('use_smooth',[True]*len(F)); obj(n,me,m)
     a=math.radians(dreh); e=math.radians(neig); dr=np.array([[math.cos(a),-math.sin(a),0],[math.sin(a),math.cos(a),0],[0,0,1]])
