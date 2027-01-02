@@ -5,7 +5,8 @@ NAME=dict(krieger='Krieger',waechter='Wächter',schuetze='Bogenschütze',magier=
 T='0 1 2 3a 3b 4a 4b 5a 5b'.split(); B={}; M={}
 for f in NAME:
     for t in T:
-        i=Image.open(f'{Q}/{f}_{t}_aussen.png'); M[f'{f}_{t}']=json.load(open(f'{Q}/{f}_{t}.json')); B[f,t]=i; i.save(f'{D}/stufen/{f}_{t}.webp',quality=86,method=6)
+        i=Image.open(f'{Q}/{f}_{t}_aussen.png'); M[f'{f}_{t}']=json.load(open(f'{Q}/{f}_{t}.json')); B[f,t]=i;
+        if not os.path.exists(f'{D}/stufen/{f}_{t}.webp'): i.save(f'{D}/stufen/{f}_{t}.webp',quality=86)   # vorher löschen, wenn neu gerechnet
 json.dump(M,open(D+'/stufen/masse.json','w'),separators=(',',':'))
 F=lambda s:ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',s); GR=(122,154,88)
 def zeile(f,ts,k,l=''):
@@ -28,9 +29,9 @@ for n,fs in (('1-fussvolk',['krieger','waechter']),('2-schuetzen',['schuetze','m
 Z=[]
 for f in NAME:
     k=300/(max(M[f+'_0'][3],M[f+'_5a'][3])-min(M[f+'_0'][2],M[f+'_5a'][2])); z=zeile(f,['0','5a'],k); q=Image.new('RGBA',(z.width,z.height+30),GR); q.alpha_composite(z,(0,30)); ImageDraw.Draw(q).text((11,4),NAME[f],fill=(255,226,120),font=F(24)); Z.append(q)
-R=[Z[i:i+2] for i in range(0,len(Z),2)]; W=max(sum(z.width for z in r)+30 for r in R); A=Image.new('RGBA',(W,sum(max(z.height for z in r)+14 for r in R)),GR); y=0
+R=[Z[i:i+2] for i in range(0,len(Z),2)]; W=2*max(z.width for z in Z)+20; A=Image.new('RGBA',(W,sum(max(z.height for z in r)+14 for r in R)),GR); y=0
 for r in R:
     x=0
-    for i,z in enumerate(r): A.alpha_composite(z,((W//2)*i if r[0].width<=W//2 else x,y)); x+=z.width+30
+    for i,z in enumerate(r): A.alpha_composite(z,((W//2)*i,y)); x+=z.width+30
     y+=max(z.height for z in r)+14
 A.convert('RGB').save(D+'/tafel-0-uebersicht.webp',quality=86)
