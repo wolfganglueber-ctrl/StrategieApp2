@@ -38,4 +38,4 @@ zg=kurve([(16.5,-3.2,14.1),(20.5,-4.4,12.2),(25.0,-5.2,14.0),(27.0,-5.5,18.6)],4
 n_=nrm((.96,0,-.28)); c_=A(-.6,0,12)   # breiter Gurt um den Leib, Goldrand, Münze
 band=lambda P,b,t:smax(np.abs(haut_(P)-t)-.4,np.abs(sum((P[i]-c_[i])*n_[i] for i in range(3)))-b,.15)
 iso('gurt',lambda P:band(P,1.7,.40),(-7,-12,0),(7,12,24),'blau',.9); iso('borte',lambda P:band(P,2.35,.22),(-7,-12,0),(7,12,24),'gold',.9)
-ausgabe(-23,31,-3.5,32,26)
+ausgabe(26)

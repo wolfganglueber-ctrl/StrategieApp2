@@ -1,5 +1,6 @@
 # Greifenreiter (Königreich, Stufe 0) im flächigen Stil. Aufruf siehe stil.py.
-from stil import *; from reiter import *
+from stil import *; from mensch import *
+if ab(4): VERLAUF.update(loewe=('#a0948e','#62564f','#2a221e'),quaste=('#4a4244','#221d20','#0a080a'),daune=('#b9bac6','#74757f','#33343c'),schwinge=('#7d7a86','#4a4650','#1e1b22'),decke=('#9894a0','#625e6a','#2c2932'),bug=('#b8b4c0','#7e7a88','#3c3944'))
 # ---------- Greif (+X vorn): Löwenleib, Adlerhals und -kopf ----------
 def leib(P): d=smin(ell(P,(0,0,20.4),(11.5,5.3,6.0)),ell(P,(8.4,0,21.2),(6.2,5.2,7)),3.); return smin(d,ell(P,(-9.4,0,21),(6.4,5.4,6.8)),3.)
 iso('leib',leib,(-17,-7,12),(16,7,30),'loewe',1.2)
@@ -56,17 +57,15 @@ schwinge('nah',-5.0,-2.6); schwinge('fern',5.5,4.2)
 dk=lambda P,a:smax(np.abs(P[0]-.6)-6.4-a,14.6-a-P[2],.6)
 iso('decke',lambda P:smax(np.abs(leib(P)-.35)-.35,dk(P,0),.15),(-8,-7.5,13),(9,7.5,29),'blau'); iso('borte',lambda P:smax(np.abs(leib(P)-.25)-.28,dk(P,1.05),.15),(-9,-7.5,12),(10,7.5,29),'gold')
 iso('sattel',lambda P:smin(ell(P,(1.2,0,27.0),(5.0,4.0,1.9)),kette(P,[(-3.4,-2.2,27.8),(-4.2,0,30.0),(-3.4,2.2,27.8)],[1.0,1.2,1.0],.6),.9),(-7,-5.5,24),(7.5,5.5,32.5),'leder')
-sx=schmal(1.0,{'zuegel','lanze','spitze','wimpel','teller'}|{'streif%d'%i for i in range(4)})
-R,K=reiter((1.0,-.6,29.4))
-bein('n',(1.4,-3.8,28),(5.8,-7.4,21.8),(4.2,-7.6,14.4)); rohr([(2.8,-7.7,12.2),(6.4,-8.3,12.3)],.34,'stahl','buegel')
+pl=ab(2); sx=schmal(1.0,{'zuegel'}|LANZE)
+R,K=reiter((1.0,-.6,29.4),haar=False,kopf=not ab(1))
+topfhelm(K,'gold' if ab(5) else 'blau') if ab(1) else helm(K,busch='blau',rund_=True)
+bein('n',(1.4,-3.8,28),(5.8,-7.4,21.8),(4.2,-7.6,14.4),ruest=pl); rohr([(2.8,-7.7,12.2),(6.4,-8.3,12.3)],.34,'stahl','buegel')
 # Lanze unter dem Arm
-L0,L1=A(-14,-9.6,31.8),A(36.5,-9.6,33.6); ld=nrm(L1-L0); H=L0+ld*23.5; arm('R',R,(-4.7,0,9.6),(-5.0,-9.0,31.4),H,ld)
-LR=Rahmen(L0,np.stack([ld,A(0,1,0),nrm(np.cross(ld,A(0,1,0)))],1)); rad=lambda P:np.sqrt(P[1]**2+P[2]**2)
-iso('lanze',lambda P:smax(rad(P)-np.interp(P[0],[0,20,45],[1.25,1.15,.75]),np.maximum(-P[0],P[0]-46),.15),(-1,-2,-2),(46.5,2,2),'sehne',.8,LR)
-for i,x in enumerate((29.5,33.5,37.5,41.5)): iso('streif%d'%i,lambda P,x=x:smax(rad(P)-np.interp(P[0],[0,20,45],[1.25,1.15,.75])-.10,np.abs(P[0]-x-P[2]*.5)-.95,.05),(x-2.4,-2,-2),(x+2.4,2,2),'blau',.6,LR)
-iso('teller',lambda P:smax(rad(P)-np.interp(P[0],[25.0,28.2],[2.9,1.15]),np.abs(P[0]-26.6)-1.5,.2),(24.5,-3.6,-3.6),(28.6,3.6,3.6),'stahl',.7,LR)
-iso('spitze',lambda P:smax(rad(P)-np.interp(P[0],[45.5,46.8,51.5],[1.0,1.3,.02]),np.maximum(45.5-P[0],P[0]-51.4),.05),(45,-2,-2),(52,2,2),'stahl',.5,LR)
-platte('wimpel',[(43.8,-.9),(35.0,-.9),(33.0,-3.0),(28.6,-4.0),(31.8,-5.2),(29.2,-8.0),(36.0,-7.2),(43.8,-4.6)],.25,.22,'blau',LR)
-arm('L',R,(4.7,0,9.6),(8.0,-4.4,33.0),(10.6,-5.6,30.6),(.5,-.2,1))
-rohr(kurve([(21.0,-3.2,36.0),(16.5,-5.2,31.5),(sx(10.6),-5.6,30.6)],24),.30,'dunkel','zuegel'); OHNE|={'zuegel','lanze','spitze','wimpel'}|{'streif%d'%i for i in range(4)}
-ausgabe(-33,41,-2.5,79,12)
+L0,L1=A(-14,-9.6,31.8),A(36.5,-9.6,33.6); ld=lanze(L0,L1,54. if zweig('a') else 46.,ab(5)); arm('R',R,(-4.7,0,9.6),(-5.0,-9.0,31.4),L0+ld*23.5,ld,ruest=pl)
+arm('L',R,(4.7,0,9.6),(8.0,-4.4,33.0),(10.6,-5.6,30.6),(.5,-.2,1),ruest=pl)
+if zweig('b'):   # gepanzerter Greif: Brustpanzer und Stirnplatte
+    iso('brustpanzer',lambda P:smax(smax(np.abs(ganz(P)-.6)-.6,-(P[0]-7.5+(P[2]-22)*-.30),.2),np.maximum((P[2]-32.5)*.8+(P[0]-14)*.5,20.0-P[2]+np.abs(P[1])*.5),.25)-.14*np.cos(2.1*(P[2]*.85+P[0]*.5)),(3,-9,13),(22,9,37),'stahl',.9)
+    iso('stirn',lambda P:smax(kopfg(P)-.6,1.0-((P[0]-18)*.35+(P[2]-38.6)*.94),.2),(13,-4.5,38),(24,4.5,44),'stahl',.8)
+rohr(kurve([(21.0,-3.2,36.0),(16.5,-5.8,31.5),(sx(10.6),-5.6,30.6)],24),.30,'dunkel','zuegel'); OHNE|={'zuegel'}
+ausgabe(12)

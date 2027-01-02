@@ -39,7 +39,16 @@ rohr([(18.0,-2.75,34.2),(19.6,-2.55,32.7),(21.4,-2.25,31.6)],.42,'blau','zaum3')
 for c in((17.9,-2.85,34.4),(21.7,-2.2,31.3)): kugel(c,.62,'gold','rosette')
 # Satteldecke mit Goldsaum, Brustgurt, Sattel
 rumpf2=lambda P:smin(leib(P),hals(P),2.5)
-dk=lambda P,a:smax(smax(np.abs(P[0]+1.2)-7.2-a+(P[2]-20)*.05,14.9-a-P[2],.6),0*P[0]+P[2]-40,.1)
-iso('decke',lambda P:smax(np.abs(rumpf2(P)-.35)-.35,dk(P,0),.15),(-10,-7.5,13.5),(8,7.5,30),'blau'); iso('borte',lambda P:smax(np.abs(rumpf2(P)-.25)-.28,dk(P,1.05),.15),(-11,-7.5,12.5),(9,7.5,30),'gold')
-ring('brust',lambda P:smin(leib(P),hals(P),2.5),(10.5,0,22.5),(.55,0,-.84),.75,'dunkel',.3,9.5)
+if ROSS.get('harnisch'):   # Rossdecke bis zu den Knien, Stahl an Hals und Stirn
+    kl=lambda P:smin(ell(P,(0,0,20.6),(13,6.8,6.6)),smin(ell(P,(8.0,0,21),(7.6,6.0,7.2)),ell(P,(-8.8,0,21.2),(8.0,7.7,7.4)),2.),3.)
+    def tuch(P,o=0.): z=np.maximum(P[2],20.5); w=np.arctan2(P[1]*1.8,P[0]); d=kl((P[0]/(1+np.clip(20.5-P[2],0,14)*.008),P[1]/(1+np.clip(20.5-P[2],0,14)*.014),z))-.35-o+np.clip(20.5-P[2],0,1)*0-.22*np.cos(13*w)*np.clip((20-P[2])/12,0,1); return d,w
+    zack=lambda w:1.5*np.abs(((w*13/np.pi)%2)-1)
+    iso('rossdecke',lambda P:(lambda d,w:smax(smax(np.abs(d+.4)-.4,7.6+zack(w)-P[2],.15),P[0]+(P[2]-20)*.55-12.5,.3))(*tuch(P)),(-19,-11,6.5),(18,11,31),'blau',1.0)
+    iso('rossborte',lambda P:(lambda d,w:smax(smax(np.abs(d+.25)-.42,np.abs(P[2]-10.4-zack(w)*.25)-.5,.12),P[0]+(P[2]-20)*.55-12.5,.3))(*tuch(P,.12)),(-19,-11,8),(18,11,12.5),'gold',.9)
+    hl=lambda P:smin(hals(P),leib(P),2.5); iso('halsblech',lambda P:smax(smax(np.abs(hl(P)-.3)-.35,-(P[0]-7.5+(P[2]-22)*-.28),.2),(P[2]-35.5)*.8+(P[0]-15)*.55,.2)-.12*np.cos(2.4*(P[2]*.8+P[0]*.6)),(3,-8,14),(21,8,38),'stahl',.9)
+    sn=A(.72,0,.69); iso('rosstirn',lambda P:smax(haupt(P)-.38,.9-((P[0]-20.3)*sn[0]+(P[2]-33.0)*sn[2]),.2),(15.5,-4,26.5),(27.5,4,41),'stahl',.7); kugel((20.9,0,36.3),.1,'gold','zier')
+else:
+    dk=lambda P,a:smax(smax(np.abs(P[0]+1.2)-7.2-a+(P[2]-20)*.05,14.9-a-P[2],.6),0*P[0]+P[2]-40,.1)
+    iso('decke',lambda P:smax(np.abs(rumpf2(P)-.35)-.35,dk(P,0),.15),(-10,-7.5,13.5),(8,7.5,30),'blau'); iso('borte',lambda P:smax(np.abs(rumpf2(P)-.25)-.28,dk(P,1.05),.15),(-11,-7.5,12.5),(9,7.5,30),'gold')
+    ring('brust',lambda P:smin(leib(P),hals(P),2.5),(10.5,0,22.5),(.55,0,-.84),.75,'dunkel',.3,9.5)
 iso('sattel',lambda P:smin(ell(P,(-.5,0,27.6),(5.2,4.0,1.9)),kette(P,[(-5.0,-2.2,28.4),(-5.9,0,30.6),(-5.0,2.2,28.4)],[1.0,1.2,1.0],.6),.9),(-8.5,-5.5,24.8),(6,5.5,33),'leder')

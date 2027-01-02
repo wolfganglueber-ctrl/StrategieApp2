@@ -21,7 +21,14 @@ VERLAUF=dict(blau=('#a9c6ff',TEAM,'#173c96') if TEAM=='#2f6fed' else (misch(TEAM
     fell=('#ffffff','#cfcfd8','#74747f'),maehne=('#c2c2cb','#8f8f99','#50505a'),huf=('#5a5a62','#2c2c32','#111114'),loewe=('#ecc58a','#c99a58','#7f5526'),quaste=('#8a5a38','#5a3820','#2e1a0c'),daune=('#ffffff','#ece0c8','#a39472'),schnabel=('#ffd877','#efa426','#a9620e'),kralle=('#5a4a3e','#2a201a','#0e0a08'),schwinge=('#dcae6c','#b07c3e','#6e4820'),decke=('#efcd8e','#cf9f58','#8a6029'),bug=('#f8e2b2','#e0b872','#9c7236'),
     kette=('#dfe4e9','#98a2ac','#434b54'),bart=('#ffffff','#ececf1','#a4a5b4'),umhang=(TEAM,misch(TEAM,'#0b1f5c',.45),misch(TEAM,'#050d2c',.72)),saum=('#ffffff',misch(TEAM,'#ffffff',.65),misch(TEAM,'#ffffff',.2)),
     kroete=('#a3c45a','#5b7a2a','#22330e'),bauch=('#f4ecc0','#e2d597','#9c8c50'),zunge=('#f7689f','#db2777','#86104a'))
-FLACH={'weiss','iris','braue','lippe','naht','warze','bernstein','gift','stern','kristall'}   # Farbflecken ohne Schatten und ohne Linie
+# Ausbaustufe (0–5) und Zweig ab Stufe 3 (a|b); ab Stufe 4 schwarzer Stahl und dunkles Holz wie in js/art.js
+STUFE=int(os.environ.get('STUFE','0')); ZWEIG=os.environ.get('ZWEIG','a'); ab=lambda n:STUFE>=n; zweig=lambda z:STUFE>=3 and ZWEIG==z
+ROSS={}   # Schalter für pferd.py: harnisch=True → Rossdecke und Stahlkopf
+if ab(4): VERLAUF.update(stahl=('#a9aeb9','#4d525e','#15171d'),stahl2=('#747a87','#333741','#0e1015'),kette=('#8f95a1','#454a56','#15171d'),holz=('#8a6242','#4a3626','#21150c'),sehne=('#6a6d78','#3b3e48','#15161b'))
+VERLAUF['lanze']=('#6a6d78','#3b3e48','#15161b') if ab(4) else ('#fffaf0','#ece2cc','#b3a68a'); FARBE.update(lanze='#3b3b44' if ab(4) else '#f4ecd8',feuer='#ff9a2e',feuer2='#ffe27a')
+VERLAUF['sehne']=('#fffaf0','#ece2cc','#b3a68a')
+VERLAUF['weissstahl']=('#ffffff','#b9bec9','#6a707c') if ab(4) else ('#ffffff','#e3e8ee','#8d97a3'); FARBE['weissstahl']='#dfe5ec'
+FLACH={'weiss','iris','braue','lippe','naht','warze','bernstein','gift','stern','kristall','feuer','feuer2'}   # Farbflecken ohne Schatten und ohne Linie
 KALT={'haut','feder','sehne','weiss','daune','fell'}   # helle Farben: kühler, milderer Schatten
 GLUT=[]   # Leuchten: (Punkt, Radius, Farbe)
 OHNE=set()   # Namen von Teilen, die keinen Schatten werfen
@@ -149,8 +156,8 @@ def faust(n,h,griff,arm,m='haut',s=1.):
         return smin(d,kette(P,[(-1.7,-.4,.8),(-.8,-1.15,1.35),(.5,-1.15,1.45)],[.62,.55,.45],.3),.25)
     iso(n,f,(-4.2,-2.3,-2.9),(2.2,2.3,2.6),m,.6,R); return R.w(-2.4,.2,0)
 # ---------- Ausgabe ----------
-def ausgabe(x0,x1,z0,z1,dreh=0.,neig=7.):
-    """Bildausschnitt x0–x1, z0–z1 (in der gedrehten Ansicht); dreh = Kamera um so viel Grad nach rechts gewandert (man sieht mehr von vorn)."""
+def ausgabe(dreh=0.,neig=7.):
+    """Der Bildausschnitt ergibt sich aus der Figur und steht danach in AUSGABE.json (x0,x1,z0,z1). HÖHE im Aufruf = Pixel für 46 Einheiten. dreh = Kamera um so viel Grad nach rechts gewandert (man sieht mehr von vorn)."""
     if STEH:
         for o in S.objects:
             if 'teil' in o: o.location=[o.location.x*STEH[2],o.location.y*STEH[2],o.location.z*STEH[2]+STEH[0]+STEH[1]-STEH[0]*STEH[2]]; o.scale*=STEH[2]
@@ -166,10 +173,16 @@ def ausgabe(x0,x1,z0,z1,dreh=0.,neig=7.):
             if ENG and i>=ENG[2] and n not in ENG[4]: V[:,0]=ENG[0]+(V[:,0]-ENG[0])*ENG[1]
             me=bpy.data.meshes.new(n); me.from_pydata(V.tolist(),[],F.tolist()); me.polygons.foreach_set('use_smooth',[True]*len(F)); obj(n,me,m)
     a=math.radians(dreh); e=math.radians(neig); dr=np.array([[math.cos(a),-math.sin(a),0],[math.sin(a),math.cos(a),0],[0,0,1]])
+    bpy.context.view_layer.update(); dg=bpy.context.evaluated_depsgraph_get(); L_=[]
+    for o in S.objects:
+        oe=o.evaluated_get(dg); me=oe.to_mesh(); v=np.empty(len(me.vertices)*3,np.float32); me.vertices.foreach_get('co',v); M_=np.array(o.matrix_world); v=v.reshape(-1,3)@M_[:3,:3].T+M_[:3,3]; q=v@dr; L_.append([q[:,0].min(),q[:,0].max(),(q[:,2]*math.cos(e)+q[:,1]*math.sin(e)).min(),(q[:,2]*math.cos(e)+q[:,1]*math.sin(e)).max()]); oe.to_mesh_clear()
+    for p,r,f in GLUT: q=dr.T@A(*p); w=q[2]*math.cos(e)+q[1]*math.sin(e); L_.append([q[0]-r,q[0]+r,w-r,w+r])
+    L_=np.array(L_); x0,x1,v0,v1=L_[:,0].min()-1,L_[:,1].max()+1,L_[:,2].min()-1,L_[:,3].max()+1; vm=(v0+v1)/2/math.cos(e); z0,z1=vm-(v1-v0)/2,vm+(v1-v0)/2; H_=int(round(RH*(v1-v0)/46))
+    import json; json.dump([round(float(v),3) for v in(x0,x1,v0,v1)],open(OUT[:-4]+'.json','w'))
     l=bpy.data.lights.new('s','SUN'); l.energy=math.pi; l.angle=.01; so=bpy.data.objects.new('s',l); S.collection.objects.link(so); so.rotation_euler=Vector(dr@A(.62,.62,-.72)).to_track_quat('-Z','Y').to_euler()
     HZ=z1-z0; BRT=x1-x0; cam=bpy.data.objects.new('c',bpy.data.cameras.new('c')); S.collection.objects.link(cam); S.camera=cam; cam.data.type='ORTHO'; cam.data.ortho_scale=max(HZ,BRT); cam.data.clip_end=400
     zi=Vector(dr@A((x0+x1)/2,0,(z0+z1)/2)); cam.location=zi+Vector(dr@A(0,-math.cos(e),math.sin(e)))*100; cam.rotation_euler=(zi-cam.location).to_track_quat('-Z','Y').to_euler()
-    SS=2; S.render.resolution_x=int(RH*BRT/HZ)*SS; S.render.resolution_y=RH*SS; S.render.film_transparent=True; S.cycles.use_denoising=False; S.cycles.max_bounces=0; S.render.image_settings.color_mode='RGBA'; S.render.image_settings.color_depth='16'; S.view_settings.view_transform='Raw'; S.cycles.pixel_filter_type='BOX'; S.cycles.filter_width=.01
+    SS=2; S.render.resolution_x=int(H_*BRT/HZ)*SS; S.render.resolution_y=H_*SS; S.render.film_transparent=True; S.cycles.use_denoising=False; S.cycles.max_bounces=0; S.render.image_settings.color_mode='RGBA'; S.render.image_settings.color_depth='16'; S.view_settings.view_transform='Raw'; S.cycles.pixel_filter_type='BOX'; S.cycles.filter_width=.01
     O=[o for o in bpy.data.objects if o.type in('MESH','CURVE')]; G={}
     for o in O: k=(o['teil'],o.data.materials[0].name); o.pass_index=G.setdefault(k,len(G)+1); o.visible_shadow=not(o['teil'] in OHNE or k[1] in FLACH)
     MAT={i:k[1] for k,i in G.items()}; NAME={i:k[0] for k,i in G.items()}; hinten=lambda n:n.startswith('fern') or n in('beinvf','beinhf','hosevf','fangf','prankef','vornf','hintenf','behangvf','behanghf')   # Glieder auf der abgewandten Seite: dunkler
@@ -179,7 +192,7 @@ def ausgabe(x0,x1,z0,z1,dreh=0.,neig=7.):
     def b_licht(N,L): d=N.new('ShaderNodeBsdfDiffuse'); d.inputs[0].default_value=(.9,.9,.9,1); return d.outputs[0]
     def b_teil(N,L): e=N.new('ShaderNodeEmission'); oi=N.new('ShaderNodeObjectInfo'); mu=N.new('ShaderNodeMath'); mu.operation='DIVIDE'; mu.inputs[1].default_value=1000; L.new(oi.outputs['Object Index'],mu.inputs[0]); L.new(mu.outputs[0],e.inputs[0]); return e.outputs[0]
     li=gang('_l.png',b_licht,SPP)[...,1]/.9; t=gang('_t.png',b_teil,1); al=(t[...,3]>.5).astype(np.float32); I=np.rint(t[...,1]*1000).astype(np.int32)*(al>0)
-    u=RH*SS/HZ/23.9; K=lambda r:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*max(1,int(round(r*u)))+1,)*2); g=lambda a,s:cv2.GaussianBlur(a.astype(np.float32),(0,0),s*u); rgb=lambda h:np.array([int(h[i:i+2],16)/255 for i in(5,3,1)],np.float32)
+    u=H_*SS/HZ/23.9; K=lambda r:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*max(1,int(round(r*u)))+1,)*2); g=lambda a,s:cv2.GaussianBlur(a.astype(np.float32),(0,0),s*u); rgb=lambda h:np.array([int(h[i:i+2],16)/255 for i in(5,3,1)],np.float32)
     c=np.zeros((*al.shape,3),np.float32); klein=np.zeros(al.shape,np.uint8)
     if STIL=='glanz': # ---------- Bemalung der alten Figuren: weicher Verlauf je Teil, Schimmer, sanfter Schlagschatten ----------
         def b_norm(N,L): q=N.new('ShaderNodeNewGeometry'); v=N.new('ShaderNodeVectorMath'); v.operation='MULTIPLY_ADD'; v.inputs[1].default_value=(.5,)*3; v.inputs[2].default_value=(.5,)*3; L.new(q.outputs['Normal'],v.inputs[0]); e_=N.new('ShaderNodeEmission'); L.new(v.outputs[0],e_.inputs[0]); return e_.outputs[0]
@@ -193,7 +206,7 @@ def ausgabe(x0,x1,z0,z1,dreh=0.,neig=7.):
             t_=(.42 if n in('fell','daune') else .33)+.50*d-(.24 if n in('fell','daune') else .46)*(x-.45)*np.clip(breit/8,.25,1)-(.30 if hinten(NAME[int(k)]) else 0)   # 1 = Licht, 0 = Schatten: Form plus Verlauf von links nach rechts
             t_=np.clip(t_-.36*gl(wurf[sl],4.5),0,1); H_,M_,D_=[rgb(h) for h in VERLAUF[n]]; a_=np.clip((t_-.52)/.44,0,1)[...,None]; b_=np.clip((.52-t_)/.46,0,1)[...,None]
             f=M_+(H_-M_)*a_*a_*(3-2*a_)*.92+(D_-M_)*b_*(2-b_)*.95
-            gz=gl(np.clip((nn[sl]@HR_-.945)/.035,0,1)*(1-wurf[sl]),1.3)[...,None]; f=f+(1-f)*gz*(.62 if n in('stahl','stahl2','gold','holz','zunge') else .20 if n in('haut','daune','feder') else .34)   # Schimmer
+            gz=gl(np.clip((nn[sl]@HR_-.945)/.035,0,1)*(1-wurf[sl]),1.3)[...,None]; f=f+(1-f)*gz*(.62 if n in('weissstahl','stahl','stahl2','gold','holz','zunge') else .20 if n in('haut','daune','feder') else .34)   # Schimmer
             if n=='kette': # Kettengeflecht: versetzte Ringe wie in der alten Zeichnung
                 yy,xx=np.mgrid[sl[0].start:sl[0].start+m.shape[0],sl[1].start:sl[1].start+m.shape[1]].astype(np.float32)/(u*23.9); row=np.floor(yy/.85); qx=(xx/.95+.5*(row%2))%1-.5; qy=(yy/.85)%1-.5; ring=np.exp(-((np.sqrt(qx**2+qy**2)-.40)/.10)**2); f=f*(1-.42*ring[...,None])
             c[sl]=np.where(m[...,None]>0,f,c[sl])
