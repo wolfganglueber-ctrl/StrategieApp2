@@ -18,6 +18,7 @@ Spiel-Link (claude.ai-Artefakt, immer DIESEN aktualisieren, nie ein neues anlege
 **https://claude.ai/artifact/DSHgsarxYi3z7aj65QHMEA**
 Aktualisieren: `npm run build:artifact`, dann das Artifact-Tool zuerst mit `action: "read"` und dieser `url` aufrufen,
 danach `dist/hexkrone-artifact.html` mit derselben `url` veröffentlichen (ohne `icon`).
+Gibt es das Artifact-Tool nicht: `get_artifact` (Version holen), dann `publish_files` mit `slug`, `base_version` und `dist/hexkrone-artifact.html` als `index.html`.
 
 CI: `.github/workflows/test.yml` führt bei jedem Push `node tools/test.mjs` aus.
 
