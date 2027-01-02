@@ -50,9 +50,9 @@ iso('handR',handR,(-5.4,-7.6,24.6),(3,-3.4,30.2),'haut',.6)
 # ---------- Kopf ----------
 KO.baue()
 def kapuze(P):
-    Q=kopf(P); f,s,h=Q; aus=ell(Q,(-.35,0,.45),(4.75,4.55,5.15)); aus=smin(aus,kette(Q,[(-.6,0,2.6),(-1.5,0,5.3)],[3.6,1.0]),2.2)   # leichter Zipfel hinten
+    Q=kopf(P); f,s,h=Q; aus=ell(Q,(-.35,0,.45),(4.75,4.55,5.15)); aus=smin(aus,kette(Q,[(-.6,0,2.6),(-1.5,0,5.3)],[3.6,1.0]),2.2)*KOPF   # leichter Zipfel hinten
     hals=rumpf(P,[24,25.2,26.5,28.5],[5.6,4.9,4.1,3.9],[4.1,3.9,3.7,3.7],.2); hals=np.maximum(hals,np.maximum(24.3-P[2],P[2]-29.5)); aus=smin(aus,hals,1.3)
-    offen=smin(ell(Q,(4.4,0,-.9),(4.3,3.35,3.9)),ell(Q,(4.4,0,-3.2),(4.0,3.2,3.0)),.8); d=smax(aus,-(aus+.55),.1); return smax(d,-offen,.38)
+    offen=smin(ell(Q,(4.4,0,-.9),(4.3,3.35,3.9)),ell(Q,(4.4,0,-3.2),(4.0,3.2,3.0)),.8)*KOPF; d=smax(aus,-(aus+.55),.1); return smax(d,-offen,.38)
 iso('kapuze',kapuze,(-7.4,-6.4,23.6),(6.2,6,40),'blau',.8)
 # ---------- Beine ----------
 B=dict(L=(A(-2.3,.2,12.5),A(-3.0,-2.0,7.4),A(-4.6,.9,1.9),A(.86,-.51,0)),R=(A(2.4,.2,12.5),A(4.5,-1.4,7.3),A(4.0,.5,1.9),A(.86,-.51,0)))

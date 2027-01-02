@@ -24,10 +24,11 @@ def waffenrock(R):
     for n,b,t,m in(('ueber',0,.34,'blau'),('ueberrand',.5,.20,'gold')): iso(n,lambda P,b=b,t=t:smax(smax(d0(P)-t,np.maximum(np.abs(P[0])-3.3-b,np.maximum(2.0-P[2],P[2]-7.6-b)),.1),P[1]+.5,.1),(-4.6,-6,1.5),(4.6,0,9),m,.7,R)
     fl=[(-3.5,2.4),(3.5,2.4),(4.1,-5.0),(0,-6.6),(-4.1,-5.0)]; platte('lappenrand',[(x*1.14,z*1.09 if z<0 else z) for x,z in fl],-5.0,.25,'gold',R); platte('lappen',fl,-5.25,.28,'blau',R)
 def kapuze(R,K,spitz=5.3):
+    k=K.R.s/R.s
     def f(P):
-        Q=K.R.l(P); L=R.l(P); aus=ell(Q,(-.35,0,.45),(4.75,4.55,5.15)); aus=smin(aus,kette(Q,[(-.6,0,2.6),(-1.5,0,spitz)],[3.6,1.0]),2.2)
+        Q=K.R.l(P); L=R.l(P); aus=ell(Q,(-.35,0,.45),(4.75,4.55,5.15)); aus=smin(aus,kette(Q,[(-.6,0,2.6),(-1.5,0,spitz)],[3.6,1.0]),2.2)*k
         h=rumpf(L,[10,11.2,12.5,14.5],[5.6,4.9,4.1,3.9],[4.1,3.9,3.7,3.7],.2); aus=smin(aus,np.maximum(h,np.maximum(10.0-L[2],L[2]-15.2)),1.3)
-        o=smin(ell(Q,(4.4,0,-.9),(4.3,3.35,3.9)),ell(Q,(4.4,0,-3.2),(4.0,3.2,3.0)),.8); return smax(smax(aus,-(aus+.55),.1),-o,.38)*R.s
+        o=smin(ell(Q,(4.4,0,-.9),(4.3,3.35,3.9)),ell(Q,(4.4,0,-3.2),(4.0,3.2,3.0)),.8)*k; return smax(smax(aus,-(aus+.55),.1),-o,.38)*R.s
     c=K.R.c; iso('kapuze',f,c-A(7,7,9.5)*R.s,c+A(7,7,8)*R.s,'blau',.8); OHNE.add('kapuze')
 def helm(K,haar=True):
     """Spitzhelm mit Goldreif und Nasenschutz."""

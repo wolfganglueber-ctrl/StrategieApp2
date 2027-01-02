@@ -95,10 +95,11 @@ def platte(n,poly,y,dick,m,R=WELT,wolb=0.,rund=.12,g=.5): # flaches Teil in der 
     f=vieleck([poly]); Q=np.array(poly,float); lo=(Q[:,0].min()-.6,y-dick-1-abs(wolb)*max(abs(Q[:,0]))**2,Q[:,1].min()-.6); hi=(Q[:,0].max()+.6,y+dick+1+abs(wolb)*max(abs(Q[:,0]))**2,Q[:,1].max()+.6)
     iso(n,lambda P:smax(f(P[0],P[2]),np.abs(P[1]-y-wolb*P[0]**2)-dick,rund),lo,hi,m,g,R)
 # ---------- Mensch: Kopf, Faust ----------
+KOPF=float(os.environ.get('KOPF','.80'))   # Kopfgröße: kleiner als in der ersten Fassung, damit sie anatomisch passt (Wunsch von Wolfgang); das Kinn bleibt, wo es war
 class Kopf:
     """Kopf mit Mitte hc, Blickrichtung yaw (0 = zum Betrachter, 90 = nach rechts). Maße f vorn, s seitlich, h hoch."""
     def __init__(K,hc,yaw=52,s=1.,hals=None):
-        a=math.radians(yaw); K.R=Rahmen(hc,np.array([[math.sin(a),math.cos(a),0],[-math.cos(a),math.sin(a),0],[0,0,1]]),s); K.hals=hals
+        hc=A(*hc)-A(0,0,4.0*s*(1-KOPF)); s=s*KOPF; a=math.radians(yaw); K.R=Rahmen(hc,np.array([[math.sin(a),math.cos(a),0],[-math.cos(a),math.sin(a),0],[0,0,1]]),s); K.hals=hals
     def gesicht(K,Q):
         d=ell(Q,(0,0,.5),(3.7,3.45,3.9)); d=smin(d,ell(Q,(.75,0,-1.9),(2.75,2.5,2.35)),1.0); d=smin(d,ell(Q,(3.0,0,-3.35),(.75,1.0,.75)),.9)
         for k in(-1,1): d=smin(d,ell(Q,(2.35,1.65*k,-1.05),(1.0,1.05,.95)),.9); d=smax(d,-ell(Q,(4.5,1.42*k,.32),(.85,.95,.62)),.55)
