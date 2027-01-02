@@ -28,8 +28,14 @@ if ab(4): VERLAUF.update(stahl=('#a9aeb9','#4d525e','#15171d'),stahl2=('#747a87'
 VERLAUF['lanze']=('#6a6d78','#3b3e48','#15161b') if ab(4) else ('#fffaf0','#ece2cc','#b3a68a'); FARBE.update(lanze='#3b3b44' if ab(4) else '#f4ecd8',feuer='#ff9a2e',feuer2='#ffe27a')
 VERLAUF['sehne']=('#fffaf0','#ece2cc','#b3a68a')
 VERLAUF['weissstahl']=('#ffffff','#b9bec9','#6a707c') if ab(4) else ('#ffffff','#e3e8ee','#8d97a3'); FARBE['weissstahl']='#dfe5ec'
-FLACH={'weiss','iris','braue','lippe','naht','warze','bernstein','gift','stern','kristall','feuer','feuer2'}   # Farbflecken ohne Schatten und ohne Linie
+HOLZ=('#d39a5a','#a8692c','#5f3713')   # Maschinen behalten helles Holz auch ab Stufe 4
+VERLAUF.update(troll=('#a3ab90','#626a54','#262b20') if not ab(4) else ('#8a917c','#4e5544','#1c2018'),zahn=('#ffffff','#efe6d0','#b3a582'),horn=('#e6dccb','#a5947f','#53463a'),stein=('#c9c2b8','#8d867d','#47423d'),hornrot=('#d8463c','#8a1818','#2c0606'),
+    drache=('#d2694a','#8c3326','#3a1213') if not ab(4) else ('#b04c3a','#6a2120','#290c0e'),dbauch=('#ffe0a6','#dba860','#8c5c2a'),knochen=('#5c2c26','#2e1412','#120607'),haut2=(misch(TEAM,'#ffffff',.25),misch(TEAM,'#0b1f5c',.25),misch(TEAM,'#050d2c',.6)),
+    basi=('#b6dc68','#5f9a3c','#21441a') if not ab(4) else ('#96c056','#477a31','#193513'),bbauch=('#f6efc0','#d8cb88','#8f8248'),kugel=('#8a8f99','#3a3e47','#101216'),polster=('#c0604a','#8a3a2c','#45160f'),seil=('#f2dfb6','#cbb27e','#7a6338'),krone=('#fff3b0','#facc15','#a9701a'))
+FARBE.update(troll='#8b9478',zahn='#f6efdf',horn='#b8a791',stein='#9c958c',hornrot='#a82222',drache='#93382a',dbauch='#e5b670',knochen='#3a1a17',haut2=TEAM,basi='#67a03e',bbauch='#e0d492',kugel='#454a54',polster='#9c4636',seil='#d8c08c',krone='#facc15',rot='#ff4b3a',ader='#ff6a3c',gelb='#ffc425')
+FLACH={'weiss','iris','braue','lippe','naht','warze','bernstein','gift','stern','kristall','feuer','feuer2','rot','ader','gelb'}   # Farbflecken ohne Schatten und ohne Linie
 KALT={'haut','feder','sehne','weiss','daune','fell'}   # helle Farben: kühler, milderer Schatten
+SCHWACH={'#ff3a2a','#ff4a2a','#ff5a2a','#9dff4a'}   # Farben, die nur als sanfter Schein ohne weißen Kern leuchten
 GLUT=[]   # Leuchten: (Punkt, Radius, Farbe)
 OHNE=set()   # Namen von Teilen, die keinen Schatten werfen
 bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene; S.render.engine='CYCLES'; S.cycles.device='CPU'
@@ -77,6 +83,10 @@ def steh(n,V):
     if n.startswith(BEIN): V[:,2]=np.where(V[:,2]>2.5,2.5+(V[:,2]-2.5)*(h+hub-2.5)/(h-2.5),V[:,2]); V[:,:2]*=b; return V
     if n in('robe','robensaum','bahn'): t=np.clip(V[:,2]/h,0,1); V[:,:2]*=(.93+(s-.93)*t)[:,None]; V[:,2]=np.where(V[:,2]<h,V[:,2]*(h+hub)/h,h+hub+(V[:,2]-h)*s); return V   # langes Gewand
     V*=s; V[:,2]+=h+hub-h*s; return V
+MANN=None
+def mannschaft(bau,dx,dy=0.,k=.8):
+    """Ein Mensch neben einer Maschine: nur die in bau() angelegten Teile werden schlank, stehend, auf k verkleinert und um dx,dy versetzt."""
+    global MANN,ENG; i0=len(JOBS); vor={o.name for o in S.objects}; schmal(); stehend(); bau(); MANN=(i0,len(JOBS),{o.name for o in S.objects}-vor,dx,dy,k); ENG=(*ENG[:2],0,vor,ENG[4])
 def rechne(j):
     n,f,lo,hi,m,g=j; ax=[np.arange(lo[i],hi[i]+g,g,dtype=np.float32) for i in range(3)]; P=np.meshgrid(*ax,indexing='ij',sparse=True); v=np.array(np.broadcast_to(f(P),[len(a) for a in ax]),np.float32)
     for i in range(3): v[tuple(slice(None) if k!=i else [0,-1] for k in range(3))]=np.maximum(v[tuple(slice(None) if k!=i else [0,-1] for k in range(3))],.01)   # am Kastenrand schließen
@@ -160,17 +170,22 @@ def ausgabe(dreh=0.,neig=7.):
     """Der Bildausschnitt ergibt sich aus der Figur und steht danach in AUSGABE.json (x0,x1,z0,z1). HÖHE im Aufruf = Pixel für 46 Einheiten. dreh = Kamera um so viel Grad nach rechts gewandert (man sieht mehr von vorn)."""
     if STEH:
         for o in S.objects:
-            if 'teil' in o: o.location=[o.location.x*STEH[2],o.location.y*STEH[2],o.location.z*STEH[2]+STEH[0]+STEH[1]-STEH[0]*STEH[2]]; o.scale*=STEH[2]
-        GLUT[:]=[((p[0]*STEH[2],p[1]*STEH[2],p[2]*STEH[2]+STEH[0]+STEH[1]-STEH[0]*STEH[2]),r*.92,f) for p,r,f in GLUT]
+            if 'teil' in o and (MANN is None or o.name in MANN[2]): o.location=[o.location.x*STEH[2],o.location.y*STEH[2],o.location.z*STEH[2]+STEH[0]+STEH[1]-STEH[0]*STEH[2]]; o.scale*=STEH[2]
+        GLUT[:]=[((p[0]*STEH[2],p[1]*STEH[2],p[2]*STEH[2]+STEH[0]+STEH[1]-STEH[0]*STEH[2]),r*.92,f) for p,r,f in GLUT] if MANN is None else GLUT
     if ENG:
         for o in S.objects:
-            if o.name not in ENG[3] and o.get('teil',o.name) not in ENG[4]: o.location.x=ENG[0]+(o.location.x-ENG[0])*ENG[1]; o.scale.x*=ENG[1]
-        GLUT[:]=[((ENG[0]+(p[0]-ENG[0])*ENG[1],*p[1:]),r,f) for p,r,f in GLUT]
+            if (MANN is None or o.name in MANN[2]) and o.name not in ENG[3] and o.get('teil',o.name) not in ENG[4]: o.location.x=ENG[0]+(o.location.x-ENG[0])*ENG[1]; o.scale.x*=ENG[1]
+        GLUT[:]=[((ENG[0]+(p[0]-ENG[0])*ENG[1],*p[1:]),r,f) for p,r,f in GLUT] if MANN is None else GLUT
+    if MANN:
+        for o in S.objects:
+            if o.name in MANN[2]: o.location=[o.location.x*MANN[5]+MANN[3],o.location.y*MANN[5]+MANN[4],o.location.z*MANN[5]]; o.scale*=MANN[5]
     with ThreadPoolExecutor(4) as ex:
         for i,(n,V,F,m) in enumerate(ex.map(rechne,JOBS)):
             if V is None: continue
-            if STEH: V=steh(n,V)
-            if ENG and i>=ENG[2] and n not in ENG[4]: V[:,0]=ENG[0]+(V[:,0]-ENG[0])*ENG[1]
+            mit=MANN is None or MANN[0]<=i<MANN[1]
+            if STEH and mit: V=steh(n,V)
+            if ENG and mit and i>=ENG[2] and n not in ENG[4]: V[:,0]=ENG[0]+(V[:,0]-ENG[0])*ENG[1]
+            if MANN and mit: V=V*MANN[5]+np.array([MANN[3],MANN[4],0.])
             me=bpy.data.meshes.new(n); me.from_pydata(V.tolist(),[],F.tolist()); me.polygons.foreach_set('use_smooth',[True]*len(F)); obj(n,me,m)
     a=math.radians(dreh); e=math.radians(neig); dr=np.array([[math.cos(a),-math.sin(a),0],[math.sin(a),math.cos(a),0],[0,0,1]])
     bpy.context.view_layer.update(); dg=bpy.context.evaluated_depsgraph_get(); L_=[]
@@ -223,9 +238,11 @@ def ausgabe(dreh=0.,neig=7.):
     rand=aus   # drei Fassungen: _linie (alle Linien), _aussen (nur Außenkontur), _ohne (keine Linien); bild.png ist ohne Linien und ohne Leuchten
     for art,ci,aus in(('linie',c*(1-innen[...,None])+T*innen[...,None],rand),('aussen',c,rand),('ohne',c,al)):
         if art!='ohne': ci=ci*al[...,None]+T*(1-al[...,None])
-        vorn=np.isin(I,[i for i,n in MAT.items() if n=='kristall'])
+        vorn=np.isin(I,[i for i,n in MAT.items() if n in('kristall','rot','ader')])
         for p,ra,fa in GLUT:
             q=dr.T@A(*p); cx=(q[0]-x0)/BRT*al.shape[1]; cy=(.5-((q[2]-(z0+z1)/2)*math.cos(e)+q[1]*math.sin(e))/HZ)*al.shape[0]; yy,xx=np.mgrid[:al.shape[0],:al.shape[1]]; d=np.sqrt((xx-cx)**2+(yy-cy)**2)/(ra*u*23.9); w=np.where(vorn,0,np.clip((1-d)*1.25,0,1)**1.1)[...,None].astype(np.float32); fa_=rgb(fa)*(1-np.clip(1.25-d*2,0,1)[...,None])+np.clip(1.25-d*2,0,1)[...,None]
+            if fa in('#ff8a2a','#ff7a1a'): w=w*.62
+            if fa in SCHWACH: w=w*.42; fa_=rgb(fa)*np.ones_like(fa_)
             na=w[...,0]+aus*(1-w[...,0]); ci=(fa_*w+ci*aus[...,None]*(1-w))/np.maximum(na,1e-3)[...,None]; aus=na
         spar(OUT[:-4]+'_'+art+'.png',ci,aus)
     spar(OUT,c,al)
